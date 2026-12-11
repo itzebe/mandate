@@ -24,7 +24,8 @@ violations revert in the contract, not in a system prompt.
    set per-trade cap, daily cap, aggregate portfolio ceiling, per-stock weight cap, and expiry.
 2. **Sourced proposal** — a brief produces an allocation with **facts / assumptions / opinions**,
    cited sources, and explicit **refusals** (a requested ticker outside the allowlist is refused,
-   not silently added).
+   not silently added). The refusal is actionable: the owner can add the ticker to the allowlist
+   with one click; the agent never expands its own permission.
 3. **Run against the mandate** — every action is executed against the **real compiled
    `MandateAccount` bytecode** in an in-process EVM. Allowed actions emit events; violations revert
    with the exact custom error (`PerTxCapExceeded`, `DailyCapExceeded`, `PortfolioCapExceeded`,

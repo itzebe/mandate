@@ -134,6 +134,8 @@ td.num, th.num { text-align: right; font-family: var(--mono); }
 /* proposal */
 .refusal { border-left: 3px solid var(--rust); background: var(--rust-bg); padding: 10px 12px; margin: 10px 0; font-size: 12.5px; line-height: 1.5; }
 .refusal .src { color: var(--rust); text-align: left; margin-top: 4px; }
+.refusal-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.btn.small { padding: 7px 10px; font-size: 9.5px; }
 .details { margin-top: 10px; }
 .details summary { font-family: var(--mono); font-size: 9.5px; letter-spacing: 0.1em; text-transform: uppercase; cursor: pointer; color: var(--muted); }
 .details h5 { font-family: var(--mono); font-size: 9px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); margin: 12px 0 4px; }

@@ -106,17 +106,26 @@ export default function Page() {
     setM((cur) => ({ ...cur, [k]: v }));
   }
 
-  async function doPropose() {
+  async function doPropose(nextAllow: string[] = allow) {
     setBusy("propose"); setErr(null);
+    const nextTokens = tokens.filter((t) => nextAllow.includes(t.address));
     try {
       const r = await fetch("/api/propose", {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ brief, mandate: m, allowlist: allowTokens.map((t) => ({ address: t.address, symbol: t.symbol, name: t.name })) }),
+        body: JSON.stringify({ brief, mandate: m, allowlist: nextTokens.map((t) => ({ address: t.address, symbol: t.symbol, name: t.name })) }),
       });
       const d = await r.json();
       if (!r.ok) throw new Error(d.error || "proposal failed");
       setProposal(d);
     } catch (e: any) { setErr(String(e.message ?? e)); } finally { setBusy(null); }
+  }
+
+  function addRequested(symbol: string) {
+    const t = tokens.find((x) => x.symbol === symbol);
+    if (!t || allow.includes(t.address) || allow.length >= 8) return;
+    const next = [...allow, t.address];
+    setAllow(next);
+    void doPropose(next);
   }
 
   async function doRun() {
@@ -300,7 +309,7 @@ export default function Page() {
             <label className="label" htmlFor="brief">Brief</label>
             <textarea id="brief" className="textarea" value={brief} onChange={(e) => setBrief(e.target.value)} />
             <div className="btn-row">
-              <button className="btn primary" onClick={doPropose} disabled={busy !== null || allowTokens.length === 0}>
+              <button className="btn primary" onClick={() => doPropose()} disabled={busy !== null || allowTokens.length === 0}>
                 {busy === "propose" ? "Researching…" : "Propose allocation"}
               </button>
             </div>
@@ -322,8 +331,34 @@ export default function Page() {
                 </table>
                 {proposal.refusals.length > 0 && (
                   <div className="refusal">
-                    <b>Refused.</b> {proposal.refusals.map((r) => r.reason).join(" ")}
-                    <div className="src">source: {proposal.refusals[0].source}</div>
+                    <b>Outside the mandate.</b> {proposal.refusals.map((r) => r.reason).join(" ")}
+                    <div className="refusal-actions">
+                      {proposal.refusals.map((r) => {
+                        const t = tokens.find((x) => x.symbol === r.symbol);
+                        if (!t || allow.includes(t.address)) return null;
+                        const full = allow.length >= 8;
+                        return (
+                          <button
+                            key={r.symbol}
+                            type="button"
+                            className="btn small"
+                            disabled={busy !== null || full}
+                            onClick={() => addRequested(r.symbol)}
+                          >
+                            {full ? "Allowlist full (8/8)" : `Owner action: add ${r.symbol} to allowlist`}
+                          </button>
+                        );
+                      })}
+                    </div>
+                    <div className="src">
+                      source:{" "}
+                      {/^https?:\/\//.test(proposal.refusals[0].source) ? (
+                        <a href={proposal.refusals[0].source} target="_blank" rel="noreferrer">{proposal.refusals[0].source}</a>
+                      ) : (
+                        proposal.refusals[0].source
+                      )}
+                    </div>
+                    <div className="src">The agent cannot expand its own permission. Adding the token here is your owner action; the new mandate is enforced on the next run.</div>
                   </div>
                 )}
                 <details className="details">
