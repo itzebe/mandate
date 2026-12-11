@@ -1,0 +1,10 @@
+node_modules/
+.next/
+.vercel/
+.env*
+out/
+*.log
+tsconfig.tsbuildinfo
+.openhands/
+panel.py
+prompts/

@@ -1,0 +1,143 @@
+# Mandate
+
+**Onchain guardrails for agents that trade tokenized stocks on Base.**
+
+Live: **https://mandate-smoky.vercel.app**
+Track: Base "Stocks Maxxing Season" — **Agentic Stock Finance** ($20–21K).
+
+---
+
+## The problem
+
+Tokenized stocks give an AI agent a wallet that can trade 24/7. x402 lets it earn. But the
+protocol has no spend limits, and an LLM holding a key can be drained by one prompt injection.
+Agent trading leagues and NL execution are crowded; **enforced policy** is not.
+
+Mandate is the control plane: a human gives an agent a bounded, revocable permission to trade a
+short allowlist of tokenized stocks, inside per-trade, daily, and aggregate portfolio caps, with an
+expiry. The agent can research and propose, but it **physically cannot** exceed the mandate —
+violations revert in the contract, not in a system prompt.
+
+## What the app does
+
+1. **Mandate builder** — pick from the live Coinbase tokenized-stocks list (100 `0xb200…` contracts),
+   set per-trade cap, daily cap, aggregate portfolio ceiling, per-stock weight cap, and expiry.
+2. **Sourced proposal** — a brief produces an allocation with **facts / assumptions / opinions**,
+   cited sources, and explicit **refusals** (a requested ticker outside the allowlist is refused,
+   not silently added).
+3. **Run against the mandate** — every action is executed against the **real compiled
+   `MandateAccount` bytecode** in an in-process EVM. Allowed actions emit events; violations revert
+   with the exact custom error (`PerTxCapExceeded`, `DailyCapExceeded`, `PortfolioCapExceeded`,
+   `TokenNotAllowed`, `MandateExpired`, `MandateRevoked`).
+4. **Go onchain** — one click deploys the full **Base Sepolia** testnet stack (tUSDC, mock stock tokens, a real constant-product AMM with seeded liquidity, and `MandateAccount`). This build is testnet-only; the mainnet path is deferred.
+
+## Networks
+
+| Network | Venue | Assets | Cost |
+|---|---|---|---|
+| **Base Sepolia** | `TestnetRouter` constant-product AMM, seeded at the live mainnet reference mid | tUSDC + mock stock tokens, 10,000 tUSDC minted to the agent | free testnet ETH |
+
+Mainnet execution is intentionally removed for this build.
+
+## Contract rules (`contracts/MandateAccount.sol`)
+
+`executeStockBuy(token, usdcIn, minOut, deadline)` reverts unless all hold:
+
+| Check | Error |
+|---|---|
+| caller is the agent | `Unauthorized` |
+| not revoked | `MandateRevoked` |
+| `expiry == 0` or not past | `MandateExpired` |
+| token is allowlisted | `TokenNotAllowed` |
+| `0 < usdcIn <= perTxCap` | `ZeroAmount` / `PerTxCapExceeded` |
+| rolling 24h `dailySpent + usdcIn <= dailyCap` | `DailyCapExceeded` |
+| `totalNotional + usdcIn <= portfolioCap` | `PortfolioCapExceeded` |
+| `positionNotional[token] + usdcIn <= portfolioCap * maxWeightBps / 10000` | `WeightCapExceeded` |
+
+State (`dailySpent`, `positionNotional`, `totalNotional`) is reserved **before** the external swap
+(CEI); a failed swap reverts the reservation. Approval is exact and reset to 0 after. `revoke()` is
+owner-only and instant. `withdraw()` releases notional proportionally so the owner can re-use the
+mandate. The constructor rejects a USDC/router address with no code. Allowlist is capped at 32.
+
+## Real vs simulated (honest)
+
+- The demo runs the **same artifact** the deploy path uses. It is labelled **Local EVM — real
+  bytecode, no gas**. Nothing is broadcast.
+- The local swap venue is a deterministic mock, but token *counts* are priced from live Base Slipstream mid-prices; caps are USDC notional and behave identically on every venue.
+- **Base Sepolia** execution is a real onchain AMM (`TestnetRouter`, constant product, 0.3% fee) seeded at the live mainnet reference mid. The mainnet path is deferred.
+- The onchain deploy panel is real (viem → Base Sepolia). It needs testnet ETH for gas. The operator
+  wallet below is funded from the faucet; `scripts/deploy-testnet.mjs` deploys the stack and executes
+  a real swap.
+- Weight is enforced against the **owner-declared portfolio cap**, not a live NAV oracle.
+
+## Testnet operator wallet
+
+- Address: `0x8C4F125A24036f06e5C4043a45AdFf5f0a028836`
+- Faucet: https://faucet.zalalena.com/base — claim **0.005 Base Sepolia ETH** (no login, no mainnet
+  balance, hCaptcha).
+- Then: `node scripts/deploy-testnet.mjs` deploys the factory, the account, funds it, and executes a
+  real $5 swap on Base Sepolia.
+
+## Run locally
+
+```bash
+npm install
+npm run dev          # http://localhost:3000
+```
+
+## Verify
+
+```bash
+npm test             # 38/38 assertions against real bytecode in @ethereumjs/vm
+npm run compile      # solc -> lib/generated/artifacts.json
+npm run build        # prebuild compiles, then next build
+```
+
+`npm test` covers: allow path + events + approval reset, per-trade cap, daily cap, aggregate
+portfolio cap, weight cap, token allowlist, zero amount, unauthorized caller, expiry, revoke,
+`checkBuy` reasons, reentrancy double-spend, owner-only withdraw, withdraw notional release,
+invalid mandates, allowlist length cap, and non-contract constructor.
+
+## Architecture
+
+```
+contracts/MandateAccount.sol     policy-enforcing account
+contracts/mocks/Mocks.sol        USDC/stock tokens + Slipstream-style router (local EVM only)
+scripts/compile.mjs              solc -> lib/generated/artifacts.json
+scripts/test.mjs                 real-bytecode test suite
+scripts/deploy-testnet.mjs       operator: factory + account + real Sepolia swap
+lib/evm.ts                       deploy + run a plan in @ethereumjs/vm; decode errors/events
+lib/tokens.ts                    live Coinbase tokenized-stocks list (10-min cache)
+lib/propose.ts                   deterministic sourced proposal + optional Groq summary
+app/api/{tokens,simulate,propose,quote}/route.ts
+app/page.tsx                     dashboard
+components/DeployPanel.tsx       viem testnet deploy (tUSDC, stocks, AMM, MandateAccount)
+```
+
+## Hackathon compliance
+
+- **Track:** Agentic Stock Finance. The agent researches, proposes with sources, refuses to break a
+  hard constraint, and trades only inside the mandate.
+- **Testnet-only build:** no mainnet trading or deploy path is shipped. The simulation and the
+  Sepolia stack are open to everyone; the mainnet path is deferred.
+- **No fake data:** token list is live; every allowed/blocked result is a real EVM result; the local
+  engine is labelled.
+- **Built during the quest period.** No fabricated users, volumes, or testimonials.
+
+## Multi-model build
+
+Four models were used for adversarial review (Groq `qwen3.8-27b`, `gpt-oss-120b`; Gemini 3.1/3.5
+Flash Lite). Real findings were fixed and re-tested; false positives were rejected with reasons.
+See `BLUEPRINT.md` §11 and `out/rv_*.txt`.
+
+In the product, the proposal summary uses a provider chain — Groq `qwen3.8-27b` → Gemini 3.5/3.1
+Flash Lite → deterministic — and the UI shows which model wrote the sentence. Allocation and
+refusals are always deterministic and never model-authored.
+
+## Limitations
+
+- No live NAV oracle; sizing uses the live reference mid, weight is notional.
+- No sell path in v1; `withdraw` is the exit.
+- Owner key loss is out of scope.
+- Testnet only: mainnet execution is deferred.
+- The Sepolia AMM is seeded at the mainnet reference mid; it is not real stock liquidity.
