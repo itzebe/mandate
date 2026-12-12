@@ -1,0 +1,673 @@
+# Mandate - full documentation
+
+> Onchain mandate account for AI agents trading tokenized stocks on Base. Testnet-only reference implementation.
+
+Source: https://github.com/itzebe/mandate
+Live: https://mandate-smoky.vercel.app
+
+
+---
+
+# README
+
+# Mandate
+
+**Onchain guardrails for agents that trade tokenized stocks on Base.**
+
+Live: **https://mandate-smoky.vercel.app**
+Track: Base "Stocks Maxxing Season" — **Agentic Stock Finance** ($20–21K).
+
+[![CI](https://github.com/itzebe/mandate/actions/workflows/ci.yml/badge.svg)](https://github.com/itzebe/mandate/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-black.svg)](LICENSE)
+[![Live](https://img.shields.io/badge/live-mandate--smoky.vercel.app-black.svg)](https://mandate-smoky.vercel.app)
+
+---
+
+## For AI agents
+
+- [`llms.txt`](llms.txt) — concise project map for LLM crawlers.
+- [`llms-full.txt`](https://mandate-smoky.vercel.app/llms-full.txt) — README, AGENTS, BLUEPRINT, and SUBMISSION in one file.
+- [`AGENTS.md`](AGENTS.md) — build/test/deploy commands, architecture, and invariants.
+
+## The problem
+
+Tokenized stocks give an AI agent a wallet that can trade 24/7. x402 lets it earn. But the
+protocol has no spend limits, and an LLM holding a key can be drained by one prompt injection.
+Agent trading leagues and NL execution are crowded; **enforced policy** is not.
+
+Mandate is the control plane: a human gives an agent a bounded, revocable permission to trade a
+short allowlist of tokenized stocks, inside per-trade, daily, and aggregate portfolio caps, with an
+expiry. The agent can research and propose, but it **physically cannot** exceed the mandate —
+violations revert in the contract, not in a system prompt.
+
+## What the app does
+
+1. **Mandate builder** — pick from the live Coinbase tokenized-stocks list (100 `0xb200…` contracts),
+   set per-trade cap, daily cap, aggregate portfolio ceiling, per-stock weight cap, and expiry.
+2. **Sourced proposal** — a brief produces an allocation with **facts / assumptions / opinions**,
+   cited sources, and explicit **refusals** (a requested ticker outside the allowlist is refused,
+   not silently added). The refusal is actionable: the owner can add the ticker to the allowlist
+   with one click; the agent never expands its own permission.
+3. **Run against the mandate** — every action is executed against the **real compiled
+   `MandateAccount` bytecode** in an in-process EVM. Allowed actions emit events; violations revert
+   with the exact custom error (`PerTxCapExceeded`, `DailyCapExceeded`, `PortfolioCapExceeded`,
+   `TokenNotAllowed`, `MandateExpired`, `MandateRevoked`).
+4. **Go onchain** — one click deploys the full **Base Sepolia** testnet stack (tUSDC, mock stock tokens, a real constant-product AMM with seeded liquidity, and `MandateAccount`). This build is testnet-only; the mainnet path is deferred.
+
+## Networks
+
+| Network | Venue | Assets | Cost |
+|---|---|---|---|
+| **Base Sepolia** | `TestnetRouter` constant-product AMM, seeded at the live mainnet reference mid | tUSDC + mock stock tokens, 10,000 tUSDC minted to the agent | free testnet ETH |
+
+Mainnet execution is intentionally removed for this build.
+
+## Contract rules (`contracts/MandateAccount.sol`)
+
+`executeStockBuy(token, usdcIn, minOut, deadline)` reverts unless all hold:
+
+| Check | Error |
+|---|---|
+| caller is the agent | `Unauthorized` |
+| not revoked | `MandateRevoked` |
+| `expiry == 0` or not past | `MandateExpired` |
+| token is allowlisted | `TokenNotAllowed` |
+| `0 < usdcIn <= perTxCap` | `ZeroAmount` / `PerTxCapExceeded` |
+| rolling 24h `dailySpent + usdcIn <= dailyCap` | `DailyCapExceeded` |
+| `totalNotional + usdcIn <= portfolioCap` | `PortfolioCapExceeded` |
+| `positionNotional[token] + usdcIn <= portfolioCap * maxWeightBps / 10000` | `WeightCapExceeded` |
+
+State (`dailySpent`, `positionNotional`, `totalNotional`) is reserved **before** the external swap
+(CEI); a failed swap reverts the reservation. Approval is exact and reset to 0 after. `revoke()` is
+owner-only and instant. `withdraw()` releases notional proportionally so the owner can re-use the
+mandate. The constructor rejects a USDC/router address with no code. Allowlist is capped at 32.
+
+## Real vs simulated (honest)
+
+- The demo runs the **same artifact** the deploy path uses. It is labelled **Local EVM — real
+  bytecode, no gas**. Nothing is broadcast.
+- The local swap venue is a deterministic mock, but token *counts* are priced from live Base Slipstream mid-prices; caps are USDC notional and behave identically on every venue.
+- **Base Sepolia** execution is a real onchain AMM (`TestnetRouter`, constant product, 0.3% fee) seeded at the live mainnet reference mid. The mainnet path is deferred.
+- The onchain deploy panel is real (viem → Base Sepolia). It needs testnet ETH for gas. The operator
+  wallet below is funded from the faucet; `scripts/deploy-testnet.mjs` deploys the stack and executes
+  a real swap.
+- Weight is enforced against the **owner-declared portfolio cap**, not a live NAV oracle.
+
+## Testnet operator wallet
+
+- Address: `0x8C4F125A24036f06e5C4043a45AdFf5f0a028836`
+- Faucet: https://faucet.zalalena.com/base — claim **0.005 Base Sepolia ETH** (no login, no mainnet
+  balance, hCaptcha).
+- Then: `node scripts/deploy-testnet.mjs` deploys the factory, the account, funds it, and executes a
+  real $5 swap on Base Sepolia.
+
+## Live Base Sepolia deployment
+
+Real transactions, no mainnet spend.
+
+- Factory: https://sepolia.basescan.org/address/0x5E81DE1c8cA2aF6384De637753C6eEBC0f39a409
+- tUSDC: https://sepolia.basescan.org/address/0xd3b8cf8f270C28E117E2a58eBCd48368C69eB8bb
+- Testnet AMM: https://sepolia.basescan.org/address/0x1da8a1C69FA9a60b6fd0136053870ac453311380
+- MandateAccount: https://sepolia.basescan.org/address/0x61BE598fFDA308D95264f7A2A20Bd71FEe4B78d8
+- Fund tx: https://sepolia.basescan.org/tx/0x921ebb1ff08539dafdcd80700070cb5aad5d69bb42176fd40ae0fd489e358ab3
+- $5 TSLAc buy tx: https://sepolia.basescan.org/tx/0x68910cec44f3eba85b36acb7949902f227f7832ff9ed6af21a75c82228e1e08f
+- Result: the account holds **95 tUSDC + 0.0141829 TSLAc**.
+
+## Run locally
+
+```bash
+npm install
+npm run dev          # http://localhost:3000
+```
+
+## Verify
+
+```bash
+npm test             # 38/38 assertions against real bytecode in @ethereumjs/vm
+npm run compile      # solc -> lib/generated/artifacts.json
+npm run build        # prebuild compiles, then next build
+```
+
+`npm test` covers: allow path + events + approval reset, per-trade cap, daily cap, aggregate
+portfolio cap, weight cap, token allowlist, zero amount, unauthorized caller, expiry, revoke,
+`checkBuy` reasons, reentrancy double-spend, owner-only withdraw, withdraw notional release,
+invalid mandates, allowlist length cap, and non-contract constructor.
+
+## Architecture
+
+```
+.github/                         CI, issue/PR templates, Dependabot, CODEOWNERS
+AGENTS.md                        instructions for AI coding agents
+llms.txt                         LLM crawler map (site copy in public/llms.txt)
+public/robots.txt                AI crawler allowances + sitemap
+public/sitemap.xml               sitemap
+public/llms-full.txt             generated full docs (README + AGENTS + BLUEPRINT + SUBMISSION)
+contracts/MandateAccount.sol     policy-enforcing account
+contracts/mocks/Mocks.sol        USDC/stock tokens + Slipstream-style router (local EVM only)
+scripts/compile.mjs              solc -> lib/generated/artifacts.json
+scripts/test.mjs                 real-bytecode test suite
+scripts/llms.mjs                 generate public/llms-full.txt
+scripts/deploy-testnet.mjs       operator: factory + account + real Sepolia swap
+lib/evm.ts                       deploy + run a plan in @ethereumjs/vm; decode errors/events
+lib/tokens.ts                    live Coinbase tokenized-stocks list (10-min cache)
+lib/propose.ts                   deterministic sourced proposal + optional Groq summary
+app/api/{tokens,simulate,propose,quote}/route.ts
+app/page.tsx                     dashboard
+components/DeployPanel.tsx       viem testnet deploy (tUSDC, stocks, AMM, MandateAccount)
+```
+
+## Hackathon compliance
+
+- **Track:** Agentic Stock Finance. The agent researches, proposes with sources, refuses to break a
+  hard constraint, and trades only inside the mandate.
+- **Testnet-only build:** no mainnet trading or deploy path is shipped. The simulation and the
+  Sepolia stack are open to everyone; the mainnet path is deferred.
+- **No fake data:** token list is live; every allowed/blocked result is a real EVM result; the local
+  engine is labelled.
+- **Built during the quest period.** No fabricated users, volumes, or testimonials.
+
+## Repository standards
+
+MIT licensed. CI runs the type-check, the 38 contract assertions, and a production build on every
+push. The repo includes issue and PR templates, a security policy, a code of conduct, Dependabot,
+CODEOWNERS, `AGENTS.md` for AI contributors, and `llms.txt` / `llms-full.txt` for LLM crawlers.
+
+## Multi-model build
+
+Four models were used for adversarial review (Groq `qwen3.8-27b`, `gpt-oss-120b`; Gemini 3.1/3.5
+Flash Lite). Real findings were fixed and re-tested; false positives were rejected with reasons.
+See `BLUEPRINT.md` §11 and `out/rv_*.txt`.
+
+In the product, the proposal summary uses a provider chain — Groq `qwen3.8-27b` → Gemini 3.5/3.1
+Flash Lite → deterministic — and the UI shows which model wrote the sentence. Allocation and
+refusals are always deterministic and never model-authored.
+
+## Limitations
+
+- No live NAV oracle; sizing uses the live reference mid, weight is notional.
+- No sell path in v1; `withdraw` is the exit.
+- Owner key loss is out of scope.
+- Testnet only: mainnet execution is deferred.
+- The Sepolia AMM is seeded at the mainnet reference mid; it is not real stock liquidity.
+
+## Contributing
+
+See [`CONTRIBUTING.md`](CONTRIBUTING.md). By participating you agree to the
+[Code of Conduct](CODE_OF_CONDUCT.md). Report vulnerabilities privately via
+[`SECURITY.md`](SECURITY.md).
+
+## License
+
+MIT — see [`LICENSE`](LICENSE).
+
+
+---
+
+# AGENTS.md
+
+# AGENTS.md
+
+Instructions for AI coding agents working on Mandate.
+
+## What this is
+
+Mandate is an onchain mandate account for AI agents that trade tokenized stocks on Base. The owner
+sets an allowlist, per-trade cap, rolling daily cap, aggregate portfolio ceiling, per-stock weight
+cap, expiry, and revoke. The agent can propose and execute only inside the mandate. Violations
+revert in `MandateAccount`.
+
+This repository is testnet-only. There is no mainnet execution path.
+
+## Commands
+
+```bash
+npm install
+npm run compile      # solc -> lib/generated/artifacts.json
+npm test             # 38 contract assertions
+npx tsc --noEmit
+npm run build
+npm run llms         # regenerate public/llms-full.txt
+node scripts/deploy-testnet.mjs   # Base Sepolia; needs TESTNET_DEPLOYER_PK in .env.local
+```
+
+## Architecture
+
+- `contracts/MandateAccount.sol` — the authority. The owner sets the mandate; the agent executes.
+- `contracts/Testnet*.sol` — tUSDC, mock stocks, constant-product AMM, router.
+- `lib/evm.ts` — local EVM simulation of the real bytecode.
+- `lib/mandate.ts` — mandate encoding and policy checks.
+- `lib/live.ts` — read-only Slipstream reference prices.
+- `app/api/*` — tokens, quote, propose, simulate.
+- `app/page.tsx` — the builder, proposal, run, and onchain panel.
+- `components/DeployPanel.tsx` — one-click Base Sepolia stack for the visitor's wallet.
+- `scripts/` — compile, test, llms, deploy.
+
+## Invariants
+
+1. The agent never expands its own allowlist. Only an owner action or the owner wallet can.
+2. The mandate is enforced in the contract, not in a prompt.
+3. Testnet only. Do not add a mainnet execution path.
+4. The local simulation must run the compiled `MandateAccount` bytecode, not a mock.
+5. Never commit secrets. `.env.local` is gitignored.
+6. Keep the refusal honest: the agent refuses an out-of-allowlist ticker and offers the owner
+   action; it does not silently add it.
+
+## Conventions
+
+- TypeScript strict; no `any` unless a third-party type forces it.
+- Next.js App Router, React 19. Semantic HTML, visible focus states, responsive at 390/820/1440.
+- Comments only for non-obvious intent, invariants, or workarounds.
+- One concern per change. Do not reformat unrelated code.
+- Design: follow `BLUEPRINT.md` and the editorial style in `app/globals.css`.
+
+## Verification
+
+Run `npx tsc --noEmit`, `npm test`, and `npm run build`. For UI changes, inspect the rendered page
+in a browser at desktop and mobile widths. For contract changes, add a test that fails before the
+fix.
+
+## Deployment
+
+- Vercel: the team blocks deployments whose commit author is not the team owner. Use
+  `git config user.email jonathanebi05@gmail.com` or the deploy is blocked.
+- Testnet: `scripts/deploy-testnet.mjs` reads `TESTNET_DEPLOYER_PK` from `.env.local`; the faucet is
+  https://faucet.zalalena.com/base (0.005 ETH).
+
+## Docs
+
+- `llms.txt` — concise map for LLM crawlers.
+- `llms-full.txt` — full docs in one file.
+- `BLUEPRINT.md` — architecture and threat model.
+- `SUBMISSION.md` — hackathon pack.
+- `SECURITY.md` — disclosure policy.
+
+
+---
+
+# Blueprint
+
+# BLUEPRINT — Mandate: onchain guardrails for agents that trade tokenized stocks
+
+> Hackathon: Base "Stocks Maxxing Season" — Agentic Stock Finance track (closes **2026-12-12 23:59 UTC**).
+> Theme: *Agents moving real value need real guardrails.*
+> Status: build spec v1. Owner: solo builder. Deadline budget: ~30h.
+
+---
+
+## 0. Design gate (per DESIGN_CONSTITUTION §2)
+
+**What it is.** Mandate is a control plane that lets a human give an AI agent a bounded, revocable,
+*onchain-enforced* permission to trade tokenized US equities on Base. The agent can research and
+trade, but it physically cannot exceed the user's mandate; violations revert onchain.
+
+**Who uses it.** Agent builders and solo operators who will not hand an LLM an unconstrained wallet.
+Secondary: judges who need to *see* a guardrail actually stop something.
+
+**Primary task of every screen.** Define a mandate, then watch an agent obey it — and get reverted
+the moment it doesn't.
+
+**Visual direction (1–2 lines).** "Risk-desk terminal": ink on ledger paper, a tight grotesk for UI,
+tabular mono for every number, hairline rules instead of cards, one signal accent — **amber** for a
+block, **muted green** for an allow. Remembered for one moment: the onchain revert drawn as a hard
+stop line across the trade row.
+
+**Non-negotiables.** No gradients, glassmorphism, emoji icons, centred hero, or three identical
+feature cards. WCAG 2.2 AA: contrast ≥4.5:1, visible focus rings, keyboard operability, semantic
+HTML, one h1, respects `prefers-reduced-motion`.
+
+---
+
+## 1. The problem and the wedge
+
+Tokenized stocks make an agent's wallet tradeable 24/7. x402 makes it earnable. But **x402 has no
+spend limits in the protocol**, and an LLM holding a key can drain a wallet in one prompt injection.
+The field is crowded with agent trading leagues, NL execution, and x402 research→treasury agents.
+The *thin, defensible* wedge is **enforced-policy infrastructure**: hard spend limits, ticker
+allowlists, refusals, and instant revocation that are enforced *onchain*, not politely asked for in a
+system prompt. That is exactly this builder's thesis and it is under-served in the current field.
+
+## 2. Product scope (what ships)
+
+A live web app (Vercel) with three surfaces:
+
+1. **Mandate builder** — pick allowlisted tokenized stocks (live Coinbase list), per-trade cap,
+   rolling daily cap, per-asset weight cap, expiry, and the agent address.
+2. **Agent run** — give the agent a brief; it produces a *sourced* proposal (facts / assumptions /
+   opinions + explicit refusals), then executes a plan against the mandate. Every action is shown as
+   **allowed** or **reverted with the exact onchain error**. A live event log shows real contract
+   events.
+3. **Go onchain** — connect a funded wallet, deploy `MandateAccount` to Base, fund it, and run the
+   same plan for real. (See §9 for the funding constraint.)
+
+Execution engine: the app runs the **actual compiled Solidity bytecode** in an in-process EVM
+(`@ethereumjs/vm`) server-side, so the demo is real contract execution, not a mock of it. It is
+labelled "Local EVM — real bytecode, no gas." Onchain execution uses the same artifact via viem.
+
+## 3. Architecture
+
+```
+/workspace/project
+  BLUEPRINT.md  README.md  package.json  next.config.mjs  tsconfig.json
+  contracts/
+    MandateAccount.sol          # the policy-enforcing account
+    mocks/MockERC20.sol         # USDC + stock tokens
+    mocks/MockRouter.sol        # Slipstream-style swap venue for the local EVM
+    testnet/TestnetRouter.sol   # constant-product AMM behind exactInputSingle (Sepolia)
+    testnet/TestnetFactory.sol  # one-tx testnet bootstrap: tUSDC, stocks, router, liquidity
+  scripts/
+    compile.mjs                 # solc -> lib/generated/artifacts.json
+    test.mjs                    # deploys real bytecode in @ethereumjs/vm, asserts every policy path
+    deploy-testnet.mjs          # operator: factory + account + real swap on Base Sepolia
+    test.mjs                    # 38 assertions incl. the testnet factory + AMM
+  lib/
+    generated/artifacts.json    # ABI + bytecode (build artifact)
+    evm.ts                      # deploy + run a plan in @ethereumjs/vm; decode reverts/events
+    tokens.ts                   # live Coinbase tokenized-stocks list (cached)
+    propose.ts                  # LLM-backed sourced proposal (Groq/Gemini), deterministic fallback
+    types.ts
+  app/
+    page.tsx                    # dashboard (client)
+    layout.tsx  globals.css
+    api/tokens/route.ts
+    api/simulate/route.ts       # runs the real contract in EVM
+    api/propose/route.ts
+  components/                   # MandateForm, PlanRunner, EventLog, DeployPanel, ...
+```
+
+Single source of truth for policy = **the Solidity contract**. The UI never re-implements the rules;
+it asks the contract (`checkBuy`) and shows what the contract did.
+
+## 4. Contract spec — `MandateAccount`
+
+The account holds USDC and stock tokens. Only the owner can set the mandate; only the agent can
+trade; the account forwards a swap only if every rule passes.
+
+```solidity
+struct Mandate {
+    uint64  expiry;        // unix ts; 0 = no expiry
+    uint96  perTxCap;      // USDC (6dp) max notional per trade
+    uint96  dailyCap;      // USDC (6dp) max notional per rolling 24h
+    uint96  portfolioCap;  // aggregate USDC notional ceiling; also the base for weight math
+    uint16  maxWeightBps;  // per-asset weight vs portfolioCap (bps); 0 = off
+    bool    revoked;
+}
+```
+
+Rules enforced in `executeStockBuy(token, usdcIn, minOut, deadline)`:
+1. caller is `agent` (else `Unauthorized`).
+2. mandate not `revoked` (else `MandateRevoked`).
+3. `expiry == 0 || block.timestamp <= expiry` (else `MandateExpired`).
+4. `allowedToken[token]` (else `TokenNotAllowed`).
+5. `usdcIn != 0` (else `ZeroAmount`); `usdcIn <= perTxCap` (else `PerTxCapExceeded`).
+6. rolling-day reset, then `dailySpent + usdcIn <= dailyCap` (else `DailyCapExceeded`).
+7. `totalNotional + usdcIn <= portfolioCap` (else `PortfolioCapExceeded`). The portfolio cap is an
+   **aggregate ceiling**, not only weight math — otherwise a 7-day mandate could invest past it.
+8. `positionNotional[token] + usdcIn <= portfolioCap * maxWeightBps / 10000` (else `WeightCapExceeded`).
+9. reserve `dailySpent`, `positionNotional`, `totalNotional` **before** the external swap (CEI); a
+   failed swap reverts the whole reservation, so there is no partial spend.
+10. swap via `router.exactInputSingle` (Aerodrome Slipstream) with the per-token `tickSpacing`, `minOut`, and `deadline` (slippage/time bounds).
+11. emit `TradeExecuted`.
+
+Other functions: `setMandate` (allowlist capped at 32), `setAgent`, `revoke` (owner-only, instant),
+`withdraw` (owner-only; proportionally releases `positionNotional` and `totalNotional` so a withdrawal
+frees mandate room), `checkBuy(token,usdcIn) view -> (bool ok, string reason)` for preflight, and
+events `MandateUpdated`, `AgentSet`, `TradeExecuted`, `Revoked`, `Withdrawn`. The constructor rejects
+an `usdc` or `router` address with no code (`NotContract`).
+
+**No-leverage is structural:** the contract never borrows and can only spend USDC it holds. It cannot
+go short. That is a property of the design, not a flag.
+
+**Weight-cap honesty:** weight is measured against the owner-declared `portfolioCap` notional, not a
+live NAV oracle (no oracle dependency, no manipulable price in the guard). Stated in the UI and README.
+
+## 5. Threat model and mitigations (the "disprove" list)
+
+| Threat | Mitigation / status |
+|---|---|
+| Agent key compromised / prompt-injected | Per-tx + daily + weight caps bound the loss; owner `revoke()` is instant; expiry caps the window. Blast radius is the remaining mandate budget, by design. |
+| Agent trades a non-equity / scam token | Strict `allowedToken` allowlist; token list sourced from the Coinbase API and checked for the `0xb200` prefix. |
+| Reentrancy through a malicious token/router | `nonReentrant` + `onlyAgent`; caps and state are reserved **before** the external swap (CEI); a failed swap reverts the reservation. Tested with a router that re-enters `executeStockBuy`. |
+| Approval residue lets router/token pull funds later | Approve the exact `usdcIn` immediately before the swap, then reset approval to 0 after. |
+| Daily-cap reset manipulation | Reset is `>= dayStart + 1 days` and only advances on a trade; cannot be pulled forward by the caller. |
+| Decimals mismatch (USDC 6, stock 8) | Caps are USDC 6dp; swap output is read from the router's returned amounts, never assumed. The local demo prices token counts from live Base Slipstream mid-prices; the venue itself is a deterministic mock. |
+| Portfolio cap exceeded over several days | `totalNotional` is enforced as an aggregate ceiling on every buy, so a multi-day mandate cannot invest past `portfolioCap`. Tested (`PortfolioCapExceeded`). |
+| Withdrawal leaves phantom notional | `withdraw` decrements `positionNotional` and `totalNotional` proportionally; tested that a withdrawn position can be re-bought. |
+| Ticker list assumption wrong | **Disproved during build:** the live Coinbase list is 100 curated `0xb200` tokens and does **not** include NVDA/AAPL/MSFT/META/AMZN. The UI defaults to real symbols that exist (TSLAc, GOOGLc, AMDc, NFLXc) and the proposal refuses tickers outside the allowlist. |
+| US gate bypassed by a determined client | The gate is app-layer by design; the deploy panel additionally requires an explicit 18+/non-US attestation. Stated as a product control, not a legal guarantee. |
+| US user trades (eligibility violation) | App-layer gate: `x-vercel-ip-country == US` ⇒ read-only (no execute, no deploy), plus an explicit jurisdiction selector that blocks execution for US. Documented as app-layer, not a legal guarantee. |
+| Simulation diverges from onchain | The demo runs the **same bytecode** the deploy uses; the artifact is the single source. Onchain path uses the same ABI/bytecode. |
+| Fake traction / fabricated data | Token list, prices, and all trade results are real or clearly labelled "Local EVM". No invented users, volumes, or testimonials. |
+| Owner key lost | Out of scope for v1; `revoke` and `withdraw` are owner-only by design. Noted as a limitation. |
+
+## 6. Hackathon-rule compliance
+
+- **Track:** Agentic Stock Finance. Maps to official prompt **2.2** (research→portfolio, sourced
+  proposal, refuses to break a hard constraint) and to the theme's guardrail demand.
+- **Testnet-only build:** no mainnet trading or deploy path is shipped; the mainnet path is deferred.
+- **18+ / OFAC:** stated in the app's terms and README.
+- **Original work built during the Quest Period:** yes; all code written now. Any pre-existing library
+  is declared in the submission form.
+- **No fake data / no fake success:** every "allowed" is a real EVM call result; every "blocked" is a
+  real revert decoded from the contract. Local EVM is labelled as such.
+- **Submission assets:** 90-second demo script (§8) + build-in-public X thread + form. Posting to X
+  and the form require the operator's accounts; prepared, not auto-posted.
+
+**Assumptions disproved while building (kept here on purpose).**
+1. The token universe is not the US mega-cap set; it is a 100-name curated list. The demo uses names
+   that actually exist onchain.
+2. "Daily cap alone bounds loss" was wrong: without an aggregate `totalNotional` check, a 7-day
+   mandate could invest beyond `portfolioCap`. Fixed in the contract and tested.
+3. "State updates after the swap are fine because of `nonReentrant`" was true but weaker than CEI.
+   State is now reserved before the external call.
+4. `withdraw` did not release weight/portfolio notional, so the owner could strand their own mandate.
+   Fixed with a proportional release.
+5. Substring ticker matching produced a false refusal ("want" matched `ANTc`). Replaced with
+   word-boundary tokenisation.
+
+## 7. Execution plan (order of work)
+
+1. `contracts/MandateAccount.sol` + mocks → `scripts/compile.mjs`.
+2. `scripts/test.mjs`: deploy real bytecode in `@ethereumjs/vm`; assert every allow/deny path,
+   events, approval reset, reentrancy guard, expiry, revoke.
+3. `lib/evm.ts`: deploy + run a plan; decode custom errors and events.
+4. API routes: tokens (live), simulate (EVM), propose (LLM + fallback), quote (reference mid).
+5. UI: mandate builder, plan runner, event log, deploy panel; design per §0.
+6. Multi-model review (Groq + Gemini) of contract and app; fix findings; re-run tests.
+7. `vercel --prod`; verify live with Playwright at desktop + mobile widths; exercise the flow.
+
+## 8. 90-second demo script
+
+1. (0–10s) "This is an agent with a wallet. It can trade tokenized stocks on Base 24/7. Here is what
+   it is *not* allowed to do."
+2. (10–30s) Build the mandate: allowlist {TSLAc, GOOGLc, AMDc, NFLXc}, $5/trade, $12/day, $20
+   aggregate ceiling, 40% max weight, 7-day expiry. Show the mandate card and its digest.
+3. (30–50s) Give a brief: "AI + megacap, never more than $5 a trade, no more than 40% in one name.
+   Also add MSTRc." The agent returns a sourced proposal and a **refusal**: MSTRc is not in the
+   allowlist, "I will not add it without your signature."
+4. (50–78s) Run the plan: three `$3` buys **allowed** (green, events logged); `$6` **reverted**
+   `PerTxCapExceeded`; `$4` **reverted** `DailyCapExceeded`; an AALc buy **reverted** `TokenNotAllowed`.
+5. (78–90s) Owner revokes; the next buy reverts `MandateRevoked`. "The agent never had more power than
+   the mandate. That is the guardrail." Link: live URL + the contract source.
+
+## 9. Deployment and the funding constraint (honest)
+
+- **App:** live at **https://mandate-smoky.vercel.app** (production). Verified over HTTP and in a real
+  browser: home 200, `/api/tokens` returns 100 live tokens, `/api/simulate` runs the real bytecode and
+  returns decoded reverts, `/api/propose` returns a sourced proposal with a refusal. Desktop UI
+  inspected at 1280px; the stylesheet reflows to one column at 900px.
+- **Contract:** `scripts/deploy-testnet.mjs` deploys `TestnetFactory` + `MandateAccount` on Base
+  Sepolia (chain 84532), funds the account, and executes a real $5 swap. The operator wallet is
+  `0x8C4F125A24036f06e5C4043a45AdFf5f0a028836`; fund it from https://faucet.zalalena.com/base
+  (0.005 ETH, no login, hCaptcha). The app's deploy panel uses the connected browser wallet on the
+  same chain. Mainnet execution is deferred.
+- **Verification evidence:** contract tests (counts), EVM plan results, live URL, screenshots.
+
+## 10. Acceptance criteria
+
+- [x] `MandateAccount` compiles; **38/38** tests pass (allow, per-tx, daily, weight, aggregate
+      portfolio, allowlist, expiry, revoke, unauthorized, zero, approval-reset, reentrancy, withdraw
+      release, allowlist cap, non-contract constructor).
+- [x] `/api/simulate` runs the real bytecode and returns per-action allow/deny with decoded errors.
+- [x] `/api/tokens` returns real Coinbase tokenized stocks (100, `0xb200`-prefixed).
+- [x] UI: mandate builder → proposal → plan → event log works end to end; US users are read-only.
+- [x] Live on Vercel (HTTP 200; flow exercised in a real browser against production).
+- [x] No fake data; local-EVM label present; limitations documented.
+
+
+---
+
+## 11. Multi-model review — what changed (and what was rejected)
+
+Four models (Groq `qwen3.8-27b`, `gpt-oss-120b`; Gemini 3.1/3.5 Flash Lite) reviewed the contract and
+app logic adversarially. 30 findings were triaged; the real ones were fixed and re-tested.
+
+**Accepted and fixed**
+1. **Aggregate portfolio cap** — `portfolioCap` was only weight math, so a multi-day mandate could
+   exceed it. Added `totalNotional` and `PortfolioCapExceeded`. (critical → fixed)
+2. **CEI ordering** — reserve `dailySpent` / `positionNotional` / `totalNotional` before the swap.
+   A failed swap reverts the reservation. (high → fixed)
+3. **Withdraw releases notional** — proportional decrement so the owner does not strand their own
+   mandate. (high → fixed)
+4. **Allowlist length cap** (32) and **constructor code check** on USDC/router. (low/info → fixed)
+5. **Approval reset return checked** — a failed reset now reverts. (medium → fixed)
+6. **Ticker matching false positive** — "want" matched `ANTc`; replaced with word-boundary tokens.
+   (app bug → fixed)
+
+**Rejected after inspection (with reason)**
+- "Agent can move `dayStart`" — the agent cannot set `block.timestamp`; the reset only advances on a
+  trade after ≥24h. Documented as a rolling window.
+- "Allowance lingers if the swap fails" — a revert rolls back the `approve` in the same transaction.
+- "Unsafe ERC20" — `_transfer` checks the call result and the boolean; USDC/stock tokens are standard.
+  OZ `SafeERC20` would add a dependency without changing behaviour here.
+- "Add mainnet execution" — deferred for this build; the testnet stack is the shipped path.
+- "Add a sell function" — out of scope for v1; `withdraw` is the exit and now releases notional.
+
+Evidence: `scripts/test.mjs` (38 assertions), `out/rv_*.txt` (raw model reviews), live production run.
+
+
+---
+
+# Submission pack
+
+# Submission pack — Mandate
+
+Live app: **https://mandate-smoky.vercel.app**
+Track: **Agentic Stock Finance** (Base "Stocks Maxxing Season")
+Repo: this workspace. Contract: `contracts/MandateAccount.sol`.
+
+> Drafts below. Posting to X and the submission form require the operator's accounts; nothing here
+> was auto-posted.
+
+---
+
+## 1. One-line pitch
+
+An AI agent can trade tokenized stocks on Base — but only inside a revocable onchain mandate.
+Per-trade, daily, and portfolio caps, a ticker allowlist, and instant revoke. Violations revert.
+
+## 2. X thread (build-in-public)
+
+**1/6**
+This thread and demo were produced by an AI agent (OpenHands) on behalf of the builder.
+
+Agents moving real value need real guardrails. I built **Mandate** for @buildonbase's Stocks
+Maxxing Season: an onchain permission that lets an AI trade tokenized stocks without handing it an
+unbounded wallet. https://mandate-smoky.vercel.app
+
+**2/6**
+The wedge: x402 has no spend limits, and an LLM with a key can be drained by one prompt injection.
+A system prompt is not a control. Mandate puts the policy in the contract: allowlist, per-trade cap,
+rolling daily cap, aggregate portfolio ceiling, per-stock weight cap, expiry.
+
+**3/6**
+The agent still does the interesting work. Give it a brief; it returns a sourced allocation with
+facts, assumptions, opinions — and refusals. Ask for a ticker outside the allowlist and it says no:
+"I will not add it without your signature."
+
+**4/6**
+Ask for MSTRc when it is outside the allowlist: the agent refuses, then gives the owner a one-click
+action to add it. The agent never expands its own permission. The app executes the real compiled
+bytecode in a local EVM:
+✅ three buys inside the mandate
+❌ $6 → PerTxCapExceeded
+❌ $4 → DailyCapExceeded
+❌ AALc → TokenNotAllowed
+Revoke → MandateRevoked
+
+**5/6**
+It is not a mock. The same artifact is live on Base Sepolia: factory, tUSDC, AMM, MandateAccount,
+and a real $5 TSLAc buy. Testnet-only build; no mainnet spend. Fund tx:
+https://sepolia.basescan.org/tx/0x921ebb1ff08539dafdcd80700070cb5aad5d69bb42176fd40ae0fd489e358ab3
+Buy tx:
+https://sepolia.basescan.org/tx/0x68910cec44f3eba85b36acb7949902f227f7832ff9ed6af21a75c82228e1e08f
+
+**6/6**
+38/38 contract assertions pass, including reentrancy, withdraw notional release, aggregate portfolio
+cap, and a non-contract constructor check. Four models reviewed it adversarially; the real findings
+were fixed. Live: https://mandate-smoky.vercel.app
+#Base #AIAgents #RWA #Web3Security
+
+---
+
+## 3. 90-second demo video script
+
+| Time | Shot | Voiceover |
+|---|---|---|
+| 0–10s | App hero, mandate card | "This is an agent with a wallet. It can trade tokenized stocks on Base 24/7. Here is what it is *not* allowed to do." |
+| 10–30s | Click chips TSLAc/GOOGLc/AMDc/NFLXc; set $5/trade, $12/day, $20 ceiling, 40% weight, 7 days | "The owner sets a mandate. Allowlist, per-trade cap, daily cap, aggregate ceiling, weight cap, expiry. The contract is the policy." |
+| 30–50s | Type brief; click Propose; show allocation + refusal; click the owner action | "The agent proposes a sourced allocation. It refuses MSTRc because it is not in the allowlist. It will not add it without a signature. The owner clicks once; the allowlist becomes 5/8 and the proposal includes MSTRc." |
+| 50–78s | Click Run; scroll results and event log | "Now the plan. Three $3 buys pass. Six dollars reverts PerTxCapExceeded. Four dollars reverts DailyCapExceeded. AALc reverts TokenNotAllowed. Real bytecode, real reverts." |
+| 78–90s | Click revoke (or show revoke row); show MandateRevoked; cut to URL | "The owner revokes. The next buy reverts MandateRevoked. The agent never had more power than the mandate. That is the guardrail." |
+
+Recording notes: 1280×720, browser zoom 100%, no personal data on screen. This build is
+testnet-only; the deploy panel uses Base Sepolia. Show the live operator card and its Basescan
+transactions as the onchain proof.
+
+---
+
+## 4. Submission form answers
+
+- **Project name:** Mandate
+- **Track:** Agentic Stock Finance
+- **Live URL:** https://mandate-smoky.vercel.app
+- **One-liner:** Revocable onchain guardrails for AI agents trading tokenized stocks on Base.
+- **What it does:** Mandate builder → sourced proposal with refusals → execution against the real
+  `MandateAccount` bytecode → decoded allow/deny results → one-click Base Sepolia testnet stack.
+- **How it uses tokenized stocks:** allowlist of live Coinbase `0xb200…` tokenized-stock contracts;
+  the testnet AMM implements the same `exactInputSingle` interface; caps are USDC notional. Mainnet
+  Slipstream execution is deferred.
+- **Onchain usage:** `MandateAccount.sol` executed in a local EVM for the demo; one-click Base Sepolia deploy of `TestnetFactory` (tUSDC, mock stocks, constant-product AMM, liquidity) + `MandateAccount`. Live: factory `0x5E81DE1c8cA2aF6384De637753C6eEBC0f39a409`, tUSDC `0xd3b8cf8f270C28E117E2a58eBCd48368C69eB8bb`, AMM `0x1da8a1C69FA9a60b6fd0136053870ac453311380`, account `0x61BE598fFDA308D95264f7A2A20Bd71FEe4B78d8`. Mainnet execution is deferred.
+- **US compliance:** testnet-only build; no mainnet trading or deploy path is shipped. Simulation and Sepolia execution are open to everyone.
+- **Original work:** yes, written during the quest period. Open-source libraries: Next.js, React,
+  viem, ethers, @ethereumjs/vm, solc.
+- **AI disclosure:** built with an AI agent (OpenHands); multi-model review with Groq and Gemini.
+- **Multi-model in product:** proposal summary chain Groq `qwen3.8-27b` → Gemini 3.5/3.1 Flash Lite
+  → deterministic; the UI labels the model. Allocation and refusals are deterministic.
+
+---
+
+## 5. Live Base Sepolia deployment
+
+- Factory: https://sepolia.basescan.org/address/0x5E81DE1c8cA2aF6384De637753C6eEBC0f39a409
+- tUSDC: https://sepolia.basescan.org/address/0xd3b8cf8f270C28E117E2a58eBCd48368C69eB8bb
+- Testnet AMM: https://sepolia.basescan.org/address/0x1da8a1C69FA9a60b6fd0136053870ac453311380
+- MandateAccount: https://sepolia.basescan.org/address/0x61BE598fFDA308D95264f7A2A20Bd71FEe4B78d8
+- Fund tx: https://sepolia.basescan.org/tx/0x921ebb1ff08539dafdcd80700070cb5aad5d69bb42176fd40ae0fd489e358ab3
+- $5 TSLAc buy tx: https://sepolia.basescan.org/tx/0x68910cec44f3eba85b36acb7949902f227f7832ff9ed6af21a75c82228e1e08f
+- Result: the account holds **95 tUSDC + 0.0141829 TSLAc**.
+
+## 6. Evidence checklist
+
+- [x] Live production URL returns 200.
+- [x] `/api/tokens` → 100 live Coinbase tokenized stocks.
+- [x] `/api/simulate` → real bytecode, decoded reverts (`PerTxCapExceeded`, `DailyCapExceeded`,
+      `TokenNotAllowed`, `MandateRevoked`).
+- [x] `/api/propose` → sourced allocation + refusal.
+- [x] `npm test` → 38/38.
+- [x] Desktop UI inspected in a browser; production flow exercised end to end.
+- [x] Testnet deploy path wired; contracts tested in the local EVM.
+- [x] Live Base Sepolia deployment: factory, tUSDC, AMM, MandateAccount, fund tx, and a real
+      $5 TSLAc buy (both receipts status 1).
+- [x] Refusal owner action verified: propose → add MSTRc → allowlist 5/8 → 5-position proposal.
+- [ ] X thread posted (operator action).
+- [ ] Form submitted (operator action).

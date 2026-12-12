@@ -5,7 +5,17 @@
 Live: **https://mandate-smoky.vercel.app**
 Track: Base "Stocks Maxxing Season" — **Agentic Stock Finance** ($20–21K).
 
+[![CI](https://github.com/itzebe/mandate/actions/workflows/ci.yml/badge.svg)](https://github.com/itzebe/mandate/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-black.svg)](LICENSE)
+[![Live](https://img.shields.io/badge/live-mandate--smoky.vercel.app-black.svg)](https://mandate-smoky.vercel.app)
+
 ---
+
+## For AI agents
+
+- [`llms.txt`](llms.txt) — concise project map for LLM crawlers.
+- [`llms-full.txt`](https://mandate-smoky.vercel.app/llms-full.txt) — README, AGENTS, BLUEPRINT, and SUBMISSION in one file.
+- [`AGENTS.md`](AGENTS.md) — build/test/deploy commands, architecture, and invariants.
 
 ## The problem
 
@@ -114,10 +124,17 @@ invalid mandates, allowlist length cap, and non-contract constructor.
 ## Architecture
 
 ```
+.github/                         CI, issue/PR templates, Dependabot, CODEOWNERS
+AGENTS.md                        instructions for AI coding agents
+llms.txt                         LLM crawler map (site copy in public/llms.txt)
+public/robots.txt                AI crawler allowances + sitemap
+public/sitemap.xml               sitemap
+public/llms-full.txt             generated full docs (README + AGENTS + BLUEPRINT + SUBMISSION)
 contracts/MandateAccount.sol     policy-enforcing account
 contracts/mocks/Mocks.sol        USDC/stock tokens + Slipstream-style router (local EVM only)
 scripts/compile.mjs              solc -> lib/generated/artifacts.json
 scripts/test.mjs                 real-bytecode test suite
+scripts/llms.mjs                 generate public/llms-full.txt
 scripts/deploy-testnet.mjs       operator: factory + account + real Sepolia swap
 lib/evm.ts                       deploy + run a plan in @ethereumjs/vm; decode errors/events
 lib/tokens.ts                    live Coinbase tokenized-stocks list (10-min cache)
@@ -137,6 +154,12 @@ components/DeployPanel.tsx       viem testnet deploy (tUSDC, stocks, AMM, Mandat
   engine is labelled.
 - **Built during the quest period.** No fabricated users, volumes, or testimonials.
 
+## Repository standards
+
+MIT licensed. CI runs the type-check, the 38 contract assertions, and a production build on every
+push. The repo includes issue and PR templates, a security policy, a code of conduct, Dependabot,
+CODEOWNERS, `AGENTS.md` for AI contributors, and `llms.txt` / `llms-full.txt` for LLM crawlers.
+
 ## Multi-model build
 
 Four models were used for adversarial review (Groq `qwen3.8-27b`, `gpt-oss-120b`; Gemini 3.1/3.5
@@ -154,3 +177,13 @@ refusals are always deterministic and never model-authored.
 - Owner key loss is out of scope.
 - Testnet only: mainnet execution is deferred.
 - The Sepolia AMM is seeded at the mainnet reference mid; it is not real stock liquidity.
+
+## Contributing
+
+See [`CONTRIBUTING.md`](CONTRIBUTING.md). By participating you agree to the
+[Code of Conduct](CODE_OF_CONDUCT.md). Report vulnerabilities privately via
+[`SECURITY.md`](SECURITY.md).
+
+## License
+
+MIT — see [`LICENSE`](LICENSE).

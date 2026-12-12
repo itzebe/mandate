@@ -1,0 +1,51 @@
+# Mandate
+
+> Onchain mandate account for AI agents trading tokenized stocks on Base. The owner sets an allowlist, per-trade cap, rolling daily cap, aggregate portfolio ceiling, per-stock weight cap, expiry, and revoke. The agent can propose and execute only inside the mandate; violations revert in the contract.
+
+Mandate is a Next.js app plus Solidity contracts. It runs a local EVM simulation of the real `MandateAccount` bytecode and deploys the same stack to Base Sepolia. This build is testnet-only.
+
+## Start here
+
+- [Live app](https://mandate-smoky.vercel.app): the builder, sourced proposal, enforced run, and onchain panel.
+- [Blueprint](https://mandate-smoky.vercel.app/BLUEPRINT.md): architecture, threat model, and invariants.
+- [GitHub repository](https://github.com/itzebe/mandate): source, contracts, tests, and deployment scripts.
+- [Full documentation](https://mandate-smoky.vercel.app/llms-full.txt): README, AGENTS, BLUEPRINT, and SUBMISSION in one file.
+
+## Contracts
+
+- [MandateAccount](https://github.com/itzebe/mandate/blob/main/contracts/MandateAccount.sol): the authority. Owner sets the allowlist, caps, weight, expiry, and revoke; the agent executes.
+- [TestnetFactory](https://github.com/itzebe/mandate/blob/main/contracts/testnet/TestnetFactory.sol): deploys tUSDC, mock stocks, the AMM, and the mandate account.
+- [TestnetRouter](https://github.com/itzebe/mandate/blob/main/contracts/testnet/TestnetRouter.sol): `exactInputSingle` interface over the testnet AMM.
+- [Mocks](https://github.com/itzebe/mandate/blob/main/contracts/mocks/Mocks.sol): tUSDC and mock stock tokens.
+- [Contract tests](https://github.com/itzebe/mandate/blob/main/scripts/test.mjs): 38 assertions against the compiled bytecode.
+
+## API
+
+- [`GET /api/tokens`](https://mandate-smoky.vercel.app/api/tokens): live Coinbase tokenized-stock list.
+- [`POST /api/quote`](https://mandate-smoky.vercel.app/api/quote): live Slipstream reference mid for a token set.
+- [`POST /api/propose`](https://mandate-smoky.vercel.app/api/propose): deterministic allocation plus facts, assumptions, opinions, and refusals.
+- [`POST /api/simulate`](https://mandate-smoky.vercel.app/api/simulate): executes the compiled `MandateAccount` bytecode in a local EVM and returns decoded allow/deny results.
+
+## Docs
+
+- [README](https://github.com/itzebe/mandate/blob/main/README.md)
+- [AGENTS.md](https://github.com/itzebe/mandate/blob/main/AGENTS.md)
+- [SUBMISSION.md](https://github.com/itzebe/mandate/blob/main/SUBMISSION.md)
+- [CHANGELOG.md](https://github.com/itzebe/mandate/blob/main/CHANGELOG.md)
+- [SECURITY.md](https://github.com/itzebe/mandate/blob/main/SECURITY.md)
+- [LICENSE](https://github.com/itzebe/mandate/blob/main/LICENSE)
+
+## Live Base Sepolia deployment
+
+- Factory: https://sepolia.basescan.org/address/0x5E81DE1c8cA2aF6384De637753C6eEBC0f39a409
+- tUSDC: https://sepolia.basescan.org/address/0xd3b8cf8f270C28E117E2a58eBCd48368C69eB8bb
+- AMM: https://sepolia.basescan.org/address/0x1da8a1C69FA9a60b6fd0136053870ac453311380
+- MandateAccount: https://sepolia.basescan.org/address/0x61BE598fFDA308D95264f7A2A20Bd71FEe4B78d8
+- Fund tx: https://sepolia.basescan.org/tx/0x921ebb1ff08539dafdcd80700070cb5aad5d69bb42176fd40ae0fd489e358ab3
+- $5 TSLAc buy tx: https://sepolia.basescan.org/tx/0x68910cec44f3eba85b36acb7949902f227f7832ff9ed6af21a75c82228e1e08f
+
+## Optional
+
+- [Contributing](https://github.com/itzebe/mandate/blob/main/CONTRIBUTING.md)
+- [Code of Conduct](https://github.com/itzebe/mandate/blob/main/CODE_OF_CONDUCT.md)
+- [Security policy](https://github.com/itzebe/mandate/blob/main/SECURITY.md)

@@ -8,7 +8,6 @@ const nextConfig = {
     "@ethereumjs/block",
     "ethers",
   ],
-  typescript: { ignoreBuildErrors: true },
   eslint: { ignoreDuringBuilds: true },
 };
 
