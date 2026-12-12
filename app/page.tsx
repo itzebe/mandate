@@ -360,7 +360,7 @@ export default function Page() {
 
       <section className="block" id="demo">
         <div className="block-head">
-          <h4>Watch the 90-second demo</h4>
+          <h4>Watch the 1:43 demo</h4>
           <span className="src">no wallet needed · captions + voiceover</span>
         </div>
         <video className="demo-video" controls preload="metadata" poster="/demo-poster.jpg">
