@@ -34,17 +34,21 @@ facts, assumptions, opinions — and refusals. Ask for a ticker outside the allo
 "I will not add it without your signature."
 
 **4/6**
-Then watch the guardrail hold. The app executes the real compiled bytecode in a local EVM:
-✅ three $3 buys inside the mandate
+Ask for MSTRc when it is outside the allowlist: the agent refuses, then gives the owner a one-click
+action to add it. The agent never expands its own permission. The app executes the real compiled
+bytecode in a local EVM:
+✅ three buys inside the mandate
 ❌ $6 → PerTxCapExceeded
 ❌ $4 → DailyCapExceeded
 ❌ AALc → TokenNotAllowed
 Revoke → MandateRevoked
 
 **5/6**
-It is not a mock. The same artifact deploys to Base Sepolia with viem. This build is testnet-only;
-everyone can explore the simulation and deploy the Sepolia stack. Weight is measured against the
-declared portfolio cap, not a live NAV oracle — stated in the UI.
+It is not a mock. The same artifact is live on Base Sepolia: factory, tUSDC, AMM, MandateAccount,
+and a real $5 TSLAc buy. Testnet-only build; no mainnet spend. Fund tx:
+https://sepolia.basescan.org/tx/0x921ebb1ff08539dafdcd80700070cb5aad5d69bb42176fd40ae0fd489e358ab3
+Buy tx:
+https://sepolia.basescan.org/tx/0x68910cec44f3eba85b36acb7949902f227f7832ff9ed6af21a75c82228e1e08f
 
 **6/6**
 38/38 contract assertions pass, including reentrancy, withdraw notional release, aggregate portfolio
@@ -60,13 +64,13 @@ were fixed. Live: https://mandate-smoky.vercel.app
 |---|---|---|
 | 0–10s | App hero, mandate card | "This is an agent with a wallet. It can trade tokenized stocks on Base 24/7. Here is what it is *not* allowed to do." |
 | 10–30s | Click chips TSLAc/GOOGLc/AMDc/NFLXc; set $5/trade, $12/day, $20 ceiling, 40% weight, 7 days | "The owner sets a mandate. Allowlist, per-trade cap, daily cap, aggregate ceiling, weight cap, expiry. The contract is the policy." |
-| 30–50s | Type brief; click Propose; show allocation + refusal | "The agent proposes a sourced allocation. It refuses MSTRc because it is not in the allowlist. It will not add it without a signature." |
+| 30–50s | Type brief; click Propose; show allocation + refusal; click the owner action | "The agent proposes a sourced allocation. It refuses MSTRc because it is not in the allowlist. It will not add it without a signature. The owner clicks once; the allowlist becomes 5/8 and the proposal includes MSTRc." |
 | 50–78s | Click Run; scroll results and event log | "Now the plan. Three $3 buys pass. Six dollars reverts PerTxCapExceeded. Four dollars reverts DailyCapExceeded. AALc reverts TokenNotAllowed. Real bytecode, real reverts." |
 | 78–90s | Click revoke (or show revoke row); show MandateRevoked; cut to URL | "The owner revokes. The next buy reverts MandateRevoked. The agent never had more power than the mandate. That is the guardrail." |
 
-Recording notes: 1280×720, browser zoom 100%, no personal data on screen. The deploy button is
-disabled when the recorder's IP is US — that is the compliance feature, not a bug; show the
-read-only banner deliberately.
+Recording notes: 1280×720, browser zoom 100%, no personal data on screen. This build is
+testnet-only; the deploy panel uses Base Sepolia. Show the live operator card and its Basescan
+transactions as the onchain proof.
 
 ---
 
@@ -79,8 +83,9 @@ read-only banner deliberately.
 - **What it does:** Mandate builder → sourced proposal with refusals → execution against the real
   `MandateAccount` bytecode → decoded allow/deny results → one-click Base Sepolia testnet stack.
 - **How it uses tokenized stocks:** allowlist of live Coinbase `0xb200…` tokenized-stock contracts;
-  buys are USDC→stock swaps through Aerodrome Slipstream `exactInputSingle`; caps are USDC notional.
-- **Onchain usage:** `MandateAccount.sol` executed in a local EVM for the demo; one-click Base Sepolia deploy of `TestnetFactory` (tUSDC, mock stocks, constant-product AMM, liquidity) + `MandateAccount`. Mainnet execution is deferred for this build.
+  the testnet AMM implements the same `exactInputSingle` interface; caps are USDC notional. Mainnet
+  Slipstream execution is deferred.
+- **Onchain usage:** `MandateAccount.sol` executed in a local EVM for the demo; one-click Base Sepolia deploy of `TestnetFactory` (tUSDC, mock stocks, constant-product AMM, liquidity) + `MandateAccount`. Live: factory `0x5E81DE1c8cA2aF6384De637753C6eEBC0f39a409`, tUSDC `0xd3b8cf8f270C28E117E2a58eBCd48368C69eB8bb`, AMM `0x1da8a1C69FA9a60b6fd0136053870ac453311380`, account `0x61BE598fFDA308D95264f7A2A20Bd71FEe4B78d8`. Mainnet execution is deferred.
 - **US compliance:** testnet-only build; no mainnet trading or deploy path is shipped. Simulation and Sepolia execution are open to everyone.
 - **Original work:** yes, written during the quest period. Open-source libraries: Next.js, React,
   viem, ethers, @ethereumjs/vm, solc.
@@ -90,7 +95,17 @@ read-only banner deliberately.
 
 ---
 
-## 5. Evidence checklist
+## 5. Live Base Sepolia deployment
+
+- Factory: https://sepolia.basescan.org/address/0x5E81DE1c8cA2aF6384De637753C6eEBC0f39a409
+- tUSDC: https://sepolia.basescan.org/address/0xd3b8cf8f270C28E117E2a58eBCd48368C69eB8bb
+- Testnet AMM: https://sepolia.basescan.org/address/0x1da8a1C69FA9a60b6fd0136053870ac453311380
+- MandateAccount: https://sepolia.basescan.org/address/0x61BE598fFDA308D95264f7A2A20Bd71FEe4B78d8
+- Fund tx: https://sepolia.basescan.org/tx/0x921ebb1ff08539dafdcd80700070cb5aad5d69bb42176fd40ae0fd489e358ab3
+- $5 TSLAc buy tx: https://sepolia.basescan.org/tx/0x68910cec44f3eba85b36acb7949902f227f7832ff9ed6af21a75c82228e1e08f
+- Result: the account holds **95 tUSDC + 0.0141829 TSLAc**.
+
+## 6. Evidence checklist
 
 - [x] Live production URL returns 200.
 - [x] `/api/tokens` → 100 live Coinbase tokenized stocks.
@@ -100,6 +115,8 @@ read-only banner deliberately.
 - [x] `npm test` → 38/38.
 - [x] Desktop UI inspected in a browser; production flow exercised end to end.
 - [x] Testnet deploy path wired; contracts tested in the local EVM.
+- [x] Live Base Sepolia deployment: factory, tUSDC, AMM, MandateAccount, fund tx, and a real
+      $5 TSLAc buy (both receipts status 1).
+- [x] Refusal owner action verified: propose → add MSTRc → allowlist 5/8 → 5-position proposal.
 - [ ] X thread posted (operator action).
 - [ ] Form submitted (operator action).
-- [ ] Fund the operator wallet from the faucet and run `scripts/deploy-testnet.mjs` (operator action).
