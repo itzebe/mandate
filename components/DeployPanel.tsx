@@ -1,15 +1,59 @@
 "use client";
 import { useEffect, useState } from "react";
+import {
+  createPublicClient,
+  createWalletClient,
+  custom,
+  formatEther,
+  getAddress,
+  http,
+  parseUnits,
+} from "viem";
+import { baseSepolia } from "viem/chains";
+import { generatePrivateKey, privateKeyToAccount } from "viem/accounts";
 import artifacts from "../lib/generated/artifacts.json";
 import type { MandateInput, Token } from "../lib/types";
-import { deployTestnetStack, loadTestnet, saveTestnet, SEPOLIA, type TestnetStack } from "../lib/testnet";
+import { deployTestnetStack, FAUCET, loadTestnet, saveTestnet, SEPOLIA, type TestnetStack } from "../lib/testnet";
 
 const A = artifacts as Record<string, { abi: any[]; bytecode: string }>;
+const BURNER_KEY = "mandate.burner.v1";
 
 const usdcAbi = [
   { name: "balanceOf", type: "function", stateMutability: "view", inputs: [{ name: "a", type: "address" }], outputs: [{ type: "uint256" }] },
   { name: "transfer", type: "function", stateMutability: "nonpayable", inputs: [{ name: "to", type: "address" }, { name: "amount", type: "uint256" }], outputs: [{ type: "bool" }] },
 ] as const;
+
+type Mode = "injected" | "burner";
+type WalletInfo = { mode: Mode; address: string; chainId: number; balance: string };
+
+function friendly(e: any): string {
+  if (e?.code === 4001) return "You rejected the request in your wallet.";
+  const msg = e?.shortMessage || e?.message || String(e);
+  if (/insufficient funds|gas required exceeds|exceeds the balance/i.test(msg)) {
+    return "Not enough Base Sepolia ETH for gas. Copy your address and use Get testnet ETH.";
+  }
+  return msg;
+}
+
+async function switchChain(eth: any) {
+  const want = SEPOLIA.chainIdHex;
+  try {
+    await eth.request({ method: "wallet_switchEthereumChain", params: [{ chainId: want }] });
+  } catch (e: any) {
+    if (e?.code === 4902) {
+      await eth.request({
+        method: "wallet_addEthereumChain",
+        params: [{
+          chainId: want,
+          chainName: "Base Sepolia",
+          nativeCurrency: { name: "Ether", symbol: "ETH", decimals: 18 },
+          rpcUrls: [SEPOLIA.rpc],
+          blockExplorerUrls: [SEPOLIA.explorer],
+        }],
+      });
+    } else throw e;
+  }
+}
 
 export default function DeployPanel({ mandate, allowlist }: { mandate: MandateInput; allowlist: Token[] }) {
   const [status, setStatus] = useState("");
@@ -17,45 +61,87 @@ export default function DeployPanel({ mandate, allowlist }: { mandate: MandateIn
   const [runStatus, setRunStatus] = useState("");
   const [runTx, setRunTx] = useState("");
   const [testnet, setTestnet] = useState<TestnetStack | null>(null);
+  const [wallet, setWallet] = useState<WalletInfo | null>(null);
+  const [walletErr, setWalletErr] = useState("");
+  const [burnerKey, setBurnerKey] = useState<`0x${string}` | null>(null);
 
   useEffect(() => {
     setTestnet(loadTestnet());
+    const saved = typeof window !== "undefined" ? window.localStorage.getItem(BURNER_KEY) : null;
+    if (saved) {
+      try {
+        const account = privateKeyToAccount(saved as `0x${string}`);
+        setBurnerKey(saved as `0x${string}`);
+        setWallet({ mode: "burner", address: account.address, chainId: SEPOLIA.chainId, balance: "" });
+        void refreshBalance(account.address);
+      } catch {}
+    }
   }, []);
 
-  async function connect() {
-    const eth = (window as any).ethereum;
-    if (!eth) throw new Error("No injected wallet found. Install a browser wallet to continue.");
-    const accounts: string[] = await eth.request({ method: "eth_requestAccounts" });
-    const account = accounts[0];
-    const want = SEPOLIA.chainIdHex;
+  function pubClient() {
+    return createPublicClient({ chain: baseSepolia, transport: http(SEPOLIA.rpc) });
+  }
 
-    const chainId: string = await eth.request({ method: "eth_chainId" });
-    if (chainId !== want) {
-      try {
-        await eth.request({ method: "wallet_switchEthereumChain", params: [{ chainId: want }] });
-      } catch (e: any) {
-        if (e?.code === 4902) {
-          await eth.request({
-            method: "wallet_addEthereumChain",
-            params: [
-              {
-                chainId: want,
-                chainName: "Base Sepolia",
-                nativeCurrency: { name: "Ether", symbol: "ETH", decimals: 18 },
-                rpcUrls: [SEPOLIA.rpc],
-                blockExplorerUrls: [SEPOLIA.explorer],
-              },
-            ],
-          });
-        } else throw e;
-      }
+  async function refreshBalance(address: string) {
+    try {
+      const pub = pubClient();
+      const [bal, chainId] = await Promise.all([
+        pub.getBalance({ address: address as `0x${string}` }),
+        pub.getChainId(),
+      ]);
+      setWallet((w) => (w ? { ...w, balance: formatEther(bal), chainId: Number(chainId) } : w));
+    } catch {}
+  }
+
+  async function connectInjected() {
+    setWalletErr("");
+    try {
+      const eth = (window as any).ethereum;
+      if (!eth) throw new Error("No browser wallet found. Use a burner test wallet below.");
+      const accounts: string[] = await eth.request({ method: "eth_requestAccounts" });
+      if (!accounts?.[0]) throw new Error("No account returned.");
+      const chainId: string = await eth.request({ method: "eth_chainId" });
+      if (chainId !== SEPOLIA.chainIdHex) await switchChain(eth);
+      const address = getAddress(accounts[0]);
+      setWallet({ mode: "injected", address, chainId: SEPOLIA.chainId, balance: "" });
+      await refreshBalance(address);
+    } catch (e: any) {
+      setWalletErr(friendly(e));
     }
+  }
 
-    const { createWalletClient, createPublicClient, custom, http } = await import("viem");
-    const { baseSepolia } = await import("viem/chains");
-    const wallet = createWalletClient({ chain: baseSepolia, transport: custom(eth) });
-    const pub = createPublicClient({ chain: baseSepolia, transport: http() });
-    return { account, wallet, pub };
+  function createBurner() {
+    const pk = generatePrivateKey();
+    const account = privateKeyToAccount(pk);
+    window.localStorage.setItem(BURNER_KEY, pk);
+    setBurnerKey(pk);
+    setWallet({ mode: "burner", address: account.address, chainId: SEPOLIA.chainId, balance: "" });
+    setWalletErr("");
+    void refreshBalance(account.address);
+  }
+
+  function clearBurner() {
+    window.localStorage.removeItem(BURNER_KEY);
+    setBurnerKey(null);
+    setWallet(null);
+    setWalletErr("");
+  }
+
+  async function session() {
+    if (wallet?.mode === "burner" && burnerKey) {
+      const account = privateKeyToAccount(burnerKey);
+      const walletClient = createWalletClient({ account, chain: baseSepolia, transport: http(SEPOLIA.rpc) });
+      return { account: account.address, wallet: walletClient, pub: pubClient() };
+    }
+    if (wallet?.mode === "injected") {
+      const eth = (window as any).ethereum;
+      if (!eth) throw new Error("No browser wallet found. Use a burner test wallet below.");
+      const chainId: string = await eth.request({ method: "eth_chainId" });
+      if (chainId !== SEPOLIA.chainIdHex) await switchChain(eth);
+      const walletClient = createWalletClient({ chain: baseSepolia, transport: custom(eth) });
+      return { account: wallet.address as `0x${string}`, wallet: walletClient, pub: pubClient() };
+    }
+    throw new Error("Connect a wallet or create a burner first.");
   }
 
   async function referencePrices() {
@@ -77,11 +163,11 @@ export default function DeployPanel({ mandate, allowlist }: { mandate: MandateIn
     setBusy(true);
     setStatus("Connecting to Base Sepolia…");
     try {
-      const { account, wallet, pub } = await connect();
+      const { account, wallet: walletClient, pub } = await session();
       setStatus("Deploying tUSDC, stock tokens, AMM, and liquidity…");
       const prices = await referencePrices();
       const stack = await deployTestnetStack({
-        wallet: wallet as any,
+        wallet: walletClient as any,
         pub: pub as any,
         account: account as `0x${string}`,
         mandate,
@@ -90,9 +176,10 @@ export default function DeployPanel({ mandate, allowlist }: { mandate: MandateIn
       });
       saveTestnet(stack);
       setTestnet(stack);
-      setStatus("Testnet stack deployed. 10,000 tUSDC minted to your wallet.");
+      setStatus("Stack deployed. 10,000 tUSDC minted to your wallet. Next: Fund & buy.");
+      void refreshBalance(account);
     } catch (e: any) {
-      setStatus("Error: " + (e?.shortMessage || e?.message || String(e)));
+      setStatus(friendly(e));
     } finally {
       setBusy(false);
     }
@@ -104,8 +191,7 @@ export default function DeployPanel({ mandate, allowlist }: { mandate: MandateIn
     setRunTx("");
     try {
       if (!testnet) throw new Error("Deploy the testnet stack first.");
-      const { parseUnits, getAddress } = await import("viem");
-      const { account, wallet, pub } = await connect();
+      const { account, wallet: walletClient, pub } = await session();
       const perTx = parseUnits(String(mandate.perTxCapUsdc), 6);
       const ownerBal = (await pub.readContract({
         address: testnet.usdc as `0x${string}`,
@@ -123,7 +209,7 @@ export default function DeployPanel({ mandate, allowlist }: { mandate: MandateIn
       })) as bigint;
       if (acctBal < amount) {
         setRunStatus("Funding the testnet account with tUSDC…");
-        const h = await wallet.writeContract({
+        const h = await walletClient.writeContract({
           address: testnet.usdc as `0x${string}`,
           abi: usdcAbi,
           functionName: "transfer",
@@ -142,7 +228,7 @@ export default function DeployPanel({ mandate, allowlist }: { mandate: MandateIn
       const q = (qd.quotes ?? [])[0];
       if (!q?.minOut) throw new Error(`No reference quote for ${token.symbol}.`);
       setRunStatus(`Executing a real ${token.symbol} swap on Base Sepolia…`);
-      const h2 = await wallet.writeContract({
+      const h2 = await walletClient.writeContract({
         address: testnet.account as `0x${string}`,
         abi: A.MandateAccount.abi,
         functionName: "executeStockBuy",
@@ -157,31 +243,74 @@ export default function DeployPanel({ mandate, allowlist }: { mandate: MandateIn
       setRunTx(h2);
       await pub.waitForTransactionReceipt({ hash: h2 });
       setRunStatus(`Bought ${token.symbol} on Base Sepolia through the testnet AMM.`);
+      void refreshBalance(account);
     } catch (e: any) {
-      setRunStatus("Error: " + (e?.shortMessage || e?.message || String(e)));
+      setRunStatus(friendly(e));
     } finally {
       setBusy(false);
     }
   }
 
+  const short = (a: string) => `${a.slice(0, 6)}…${a.slice(-4)}`;
+  function copy(text: string) {
+    if (navigator.clipboard) void navigator.clipboard.writeText(text).catch(() => {});
+  }
+
   return (
     <div>
-      <p className="sub">
-        Deploy the full testnet stack on Base Sepolia: mock tUSDC, mock stock tokens, a real
-        constant-product AMM with seeded liquidity, and the MandateAccount. You receive 10,000
-        tUSDC to trade with. No real funds.
-      </p>
+      <div className="wallet-panel">
+        <div className="wallet-head">
+          <div>
+            <span className="wallet-kicker">Test with a wallet</span>
+            <h5>Deploy your own stack on Base Sepolia</h5>
+          </div>
+          <span className="wallet-network">Chain 84532</span>
+        </div>
+        <ol className="wallet-steps">
+          <li><b>01</b><span>Connect a browser wallet, or create a burner test wallet.</span></li>
+          <li><b>02</b><span>Copy the address and get testnet ETH for gas.</span></li>
+          <li><b>03</b><span>Deploy the stack, fund the account, and buy $5 of TSLAc.</span></li>
+        </ol>
+        <div className="wallet-actions">
+          <button className="btn primary" type="button" onClick={connectInjected} disabled={busy}>Connect wallet</button>
+          <button className="btn" type="button" onClick={createBurner} disabled={busy}>
+            {wallet?.mode === "burner" ? "New burner wallet" : "Use a burner test wallet"}
+          </button>
+          <a className="btn" href={FAUCET} target="_blank" rel="noreferrer">Get testnet ETH</a>
+        </div>
+        {wallet && (
+          <div className="wallet-grid">
+            <div>
+              <span>Address</span>
+              <strong>{short(wallet.address)}</strong>
+              <button className="link" type="button" onClick={() => copy(wallet.address)}>copy</button>
+            </div>
+            <div><span>Mode</span><strong>{wallet.mode === "burner" ? "Burner" : "Browser"}</strong></div>
+            <div><span>Network</span><strong>{wallet.chainId === SEPOLIA.chainId ? "Base Sepolia" : `Chain ${wallet.chainId}`}</strong></div>
+            <div>
+              <span>Gas balance</span>
+              <strong>{wallet.balance ? `${Number(wallet.balance).toFixed(5)} ETH` : "—"}</strong>
+              <button className="link" type="button" onClick={() => refreshBalance(wallet.address)}>refresh</button>
+            </div>
+          </div>
+        )}
+        {wallet?.mode === "burner" && (
+          <p className="wallet-note">
+            Burner key is stored in this browser. Testnet only; never send mainnet funds.{" "}
+            <button className="link" type="button" onClick={clearBurner}>clear</button>
+          </p>
+        )}
+        {walletErr && <div className="err">{walletErr}</div>}
+      </div>
 
       <div className="btn-row">
-        <button className="btn primary" onClick={deployTestnet} disabled={busy || allowlist.length === 0}>
+        <button className="btn primary" type="button" onClick={deployTestnet} disabled={busy || allowlist.length === 0}>
           {busy ? "Deploying…" : testnet ? "Redeploy testnet stack" : "Deploy testnet stack"}
         </button>
-        <button className="btn" onClick={fundAndBuy} disabled={busy || !testnet || allowlist.length === 0}>
+        <button className="btn" type="button" onClick={fundAndBuy} disabled={busy || !testnet || allowlist.length === 0}>
           Fund &amp; buy on Sepolia
         </button>
-        <a className="btn" href={SEPOLIA.explorer} target="_blank" rel="noreferrer">
-          Sepolia Basescan
-        </a>
+        <a className="btn" href={SEPOLIA.explorer} target="_blank" rel="noreferrer">Sepolia Basescan</a>
       </div>
 
       {status && (
@@ -203,6 +332,22 @@ export default function DeployPanel({ mandate, allowlist }: { mandate: MandateIn
             </span>
           </div>
           <div className="digest">tokens: {testnet.tokens.map((t) => t.symbol).join(" · ")}</div>
+          {testnet.factoryTx && (
+            <div className="digest">
+              deploy:{" "}
+              <a href={`${SEPOLIA.explorer}/tx/${testnet.factoryTx}`} target="_blank" rel="noreferrer">
+                factory tx
+              </a>
+              {testnet.accountTx ? (
+                <>
+                  {" · "}
+                  <a href={`${SEPOLIA.explorer}/tx/${testnet.accountTx}`} target="_blank" rel="noreferrer">
+                    account tx
+                  </a>
+                </>
+              ) : null}
+            </div>
+          )}
         </div>
       )}
 

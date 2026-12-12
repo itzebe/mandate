@@ -23,7 +23,30 @@ Expected: **3 allowed, 4 blocked**.
 
 4. Scroll to **03 / Go onchain** and click **Verify the live mandate**, or open
    https://mandate-smoky.vercel.app/#live. It reads the live Base Sepolia account
-   `0x61BE598f…78d8` and shows the owner, caps, daily spend, and the 4-token allowlist. No wallet.
+   `0x61BE598f…78d8` and shows the owner, caps, daily spend, balances, and the 4-token allowlist. No wallet.
+
+## In production, with a wallet
+
+1. Open https://mandate-smoky.vercel.app and scroll to **03 / Test it with a wallet**.
+2. Click **Connect wallet** (MetaMask, Coinbase Wallet, Rabby, or any injected EIP-1193 wallet), or
+   **Use a burner test wallet**. The burner is generated in the browser and stored in localStorage;
+   it is testnet-only.
+3. Copy the address and click **Get testnet ETH**. Use the faucet, then click **refresh** on the gas
+   balance.
+4. Click **Deploy testnet stack** and confirm two transactions (factory + mandate account). You
+   receive 10,000 tUSDC. The card shows the deploy tx links.
+5. Click **Fund & buy on Sepolia** and confirm the tUSDC transfer and the `executeStockBuy`
+   transaction. Open the buy tx on Basescan.
+6. Click **clear** on the burner when you are done. The key is only in this browser.
+
+Expected: the wallet card shows **Base Sepolia**, a non-zero gas balance, and the burner/browser mode;
+the testnet card shows the factory, AMM, account, tokens, and deploy tx links; the onchain run card
+shows the buy tx.
+
+## Demo video
+
+[Watch the 1:43 walkthrough](https://mandate-smoky.vercel.app/demo.mp4) — title/end cards, captions,
+and voiceover. It shows the no-wallet demo, the live Base Sepolia proof, and the wallet/burner path.
 
 ## One command, locally
 

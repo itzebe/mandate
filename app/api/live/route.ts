@@ -33,6 +33,7 @@ export async function GET() {
 
     const ERC20 = [
       { type: "function", name: "symbol", stateMutability: "view", inputs: [], outputs: [{ type: "string" }] },
+      { type: "function", name: "balanceOf", stateMutability: "view", inputs: [{ name: "account", type: "address" }], outputs: [{ type: "uint256" }] },
     ] as const;
     const allowlist = await Promise.all(
       (allowedTokens as readonly string[]).map(async (address) => {
@@ -51,6 +52,22 @@ export async function GET() {
       })
     );
 
+    const first = (allowedTokens as readonly string[])[0];
+    const usdcBal = (await client.readContract({
+      address: "0xd3b8cf8f270C28E117E2a58eBCd48368C69eB8bb",
+      abi: ERC20,
+      functionName: "balanceOf",
+      args: [ACCOUNT],
+    })) as bigint;
+    const stockBal = first
+      ? ((await client.readContract({
+          address: first as `0x${string}`,
+          abi: ERC20,
+          functionName: "balanceOf",
+          args: [ACCOUNT],
+        })) as bigint)
+      : 0n;
+
     return NextResponse.json({
       chain: "Base Sepolia",
       chainId: 84532,
@@ -68,6 +85,11 @@ export async function GET() {
       },
       dailySpentUsdc: Number(formatUnits(dailySpent as bigint, 6)),
       totalNotionalUsdc: Number(formatUnits(totalNotional as bigint, 6)),
+      balances: {
+        usdc: Number(formatUnits(usdcBal, 6)),
+        stock: Number(formatUnits(stockBal, 8)),
+        stockSymbol: allowlist[0]?.symbol ?? "TSLAc",
+      },
       allowlist,
     });
   } catch (e: any) {

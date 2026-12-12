@@ -18,6 +18,7 @@ npm install
 npm run compile      # solc -> lib/generated/artifacts.json
 npm test             # 38 contract assertions
 npm run demo         # end-to-end: proposal + allowed/blocked run
+npm run demo:video   # record the 1:43 demo video (needs Chromium + Playwright ffmpeg)
 npx tsc --noEmit
 npm run build
 npm run llms         # regenerate public/llms-full.txt
@@ -74,4 +75,6 @@ fix.
 - `BLUEPRINT.md` — architecture and threat model.
 - `SUBMISSION.md` — hackathon pack.
 - `SECURITY.md` — disclosure policy.
-- `TESTING.md` — judge path, one-command demo, and expected results.
+- `TESTING.md` — no-wallet and wallet test paths, one-command demo, and expected results.
+- `DEMO_SCRIPT.md` — demo video voiceover, shot list, and re-record commands.
+- `X_POST.md` — draft X post for the Stocks Maxxing submission.

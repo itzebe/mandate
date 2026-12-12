@@ -1,8 +1,9 @@
 # Submission pack — Mandate
 
 Live app: **https://mandate-smoky.vercel.app**
+Demo video: **https://mandate-smoky.vercel.app/demo.mp4** — 1:43, voiceover + captions.
 Track: **Agentic Stock Finance** (Base "Stocks Maxxing Season")
-Repo: this workspace. Contract: `contracts/MandateAccount.sol`.
+Repo: https://github.com/itzebe/mandate. Contract: `contracts/MandateAccount.sol`.
 
 > Drafts below. Posting to X and the submission form require the operator's accounts; nothing here
 > was auto-posted.
@@ -58,7 +59,11 @@ were fixed. Live: https://mandate-smoky.vercel.app
 
 ---
 
-## 3. 90-second demo video script
+## 3. Demo video (1:43 produced; 90-second cut below)
+
+Produced video: **https://mandate-smoky.vercel.app/demo.mp4** (1:43, voiceover + captions). It shows
+the no-wallet demo, the live Base Sepolia proof, and the wallet/burner path. The shorter shot list
+below is a backup cut.
 
 | Time | Shot | Voiceover |
 |---|---|---|
@@ -81,15 +86,19 @@ the hero's **Run the 60-second demo** runs the whole flow without a wallet.
 - **Project name:** Mandate
 - **Track:** Agentic Stock Finance
 - **Live URL:** https://mandate-smoky.vercel.app
+- **Demo video:** https://mandate-smoky.vercel.app/demo.mp4
 - **One-liner:** Revocable onchain guardrails for AI agents trading tokenized stocks on Base.
 - **What it does:** Mandate builder → sourced proposal with refusals → execution against the real
   `MandateAccount` bytecode → decoded allow/deny results → one-click Base Sepolia testnet stack.
 - **Judge path:** the hero's **Run the 60-second demo** runs mandate → proposal → enforced run
   without a wallet (3 allowed, 4 blocked); **Verify the live mandate** reads the Base Sepolia
-  account from chain.
+  account from chain; **Test with a wallet** connects MetaMask/Coinbase Wallet/Rabby or creates a
+  burner, gets testnet ETH, deploys the stack, funds the account, and buys.
 - **How it uses tokenized stocks:** allowlist of live Coinbase `0xb200…` tokenized-stock contracts;
   the testnet AMM implements the same `exactInputSingle` interface; caps are USDC notional. Mainnet
   Slipstream execution is deferred.
+- **Wallet test:** connect an injected wallet or create an in-browser burner, get Base Sepolia ETH,
+  deploy the testnet stack, fund the mandate account, and execute a real `executeStockBuy` transaction.
 - **Onchain usage:** `MandateAccount.sol` executed in a local EVM for the demo; one-click Base Sepolia deploy of `TestnetFactory` (tUSDC, mock stocks, constant-product AMM, liquidity) + `MandateAccount`. Live: factory `0x5E81DE1c8cA2aF6384De637753C6eEBC0f39a409`, tUSDC `0xd3b8cf8f270C28E117E2a58eBCd48368C69eB8bb`, AMM `0x1da8a1C69FA9a60b6fd0136053870ac453311380`, account `0x61BE598fFDA308D95264f7A2A20Bd71FEe4B78d8`. Mainnet execution is deferred.
 - **US compliance:** testnet-only build; no mainnet trading or deploy path is shipped. Simulation and Sepolia execution are open to everyone.
 - **Original work:** yes, written during the quest period. Open-source libraries: Next.js, React,

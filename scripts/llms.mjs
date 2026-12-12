@@ -4,6 +4,7 @@ const docs = [
   ["README.md", "README"],
   ["AGENTS.md", "AGENTS.md"],
   ["TESTING.md", "Testing"],
+  ["DEMO_SCRIPT.md", "Demo script"],
   ["SUBMISSION.md", "Submission pack"],
 ];
 

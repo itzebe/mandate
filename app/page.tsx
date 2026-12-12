@@ -333,7 +333,14 @@ export default function Page() {
             <a className="btn" href="#mandate">Build your own</a>
             <a className="btn" href="#faq">Read the FAQ</a>
           </div>
-          <p className="hero-note">No wallet or keys needed. The demo runs the compiled MandateAccount bytecode in a local EVM.</p>
+          <p className="hero-note">No wallet or keys needed. The demo runs the compiled MandateAccount bytecode in a local EVM. Prefer a wallet? <a href="#onchain-title">Deploy on Base Sepolia</a>.</p>
+          <div className="judge-path">
+            <span>Judge path</span>
+            <a href="#top">01 · Run the demo</a>
+            <a href="#demo">Watch the demo</a>
+            <a href="#live">02 · Verify onchain</a>
+            <a href="#onchain-title">03 · Test with a wallet</a>
+          </div>
         </div>
         <div className="seal" aria-label="Enforced onchain, 38 tests, 0 failures">
           <span>ENFORCED</span>
@@ -349,6 +356,16 @@ export default function Page() {
         <div><span>Portfolio</span><strong>{money(m.portfolioCapUsdc)}</strong></div>
         <div><span>Weight</span><strong>{Math.round(m.maxWeightBps / 100)}%</strong></div>
         <div><span>Expiry</span><strong>{m.expiryDays === 0 ? "none" : `${m.expiryDays}d`}</strong></div>
+      </section>
+
+      <section className="block" id="demo">
+        <div className="block-head">
+          <h4>Watch the 90-second demo</h4>
+          <span className="src">no wallet needed · captions + voiceover</span>
+        </div>
+        <video className="demo-video" controls preload="metadata" poster="/demo-poster.jpg">
+          <source src="/demo.mp4" type="video/mp4" />
+        </video>
       </section>
 
       <section className="how" id="how" aria-labelledby="how-title">
@@ -591,10 +608,22 @@ export default function Page() {
       <section className="onchain" aria-labelledby="onchain-title">
         <div className="onchain-head">
           <p className="eyebrow">03 / Go onchain</p>
-          <h3 id="onchain-title" className="panel-title">Deploy the full testnet stack</h3>
+          <h3 id="onchain-title" className="panel-title">Test it with a wallet</h3>
           <p className="sub">
-            One wallet flow deploys tUSDC, mock stock tokens, a real constant-product AMM with seeded liquidity, and the MandateAccount on Base Sepolia. You get 10,000 tUSDC.
+            Connect a browser wallet or create a burner, get Base Sepolia ETH, then deploy tUSDC, mock stocks, the AMM, and the MandateAccount. Every step is a real testnet transaction.
           </p>
+        </div>
+        <div className="judge-band">
+          <div className="judge-band-item">
+            <span>01</span>
+            <b>No wallet</b>
+            <p>Run the 60-second demo above. The compiled contract executes in a local EVM.</p>
+          </div>
+          <div className="judge-band-item">
+            <span>02</span>
+            <b>With a wallet</b>
+            <p>Connect or create a burner, get testnet ETH, deploy, fund, and buy.</p>
+          </div>
         </div>
         <DeployPanel mandate={m} allowlist={allowTokens} />
         <div className="mcard" style={{ marginTop: 12 }}>
@@ -606,7 +635,7 @@ export default function Page() {
             <a href={`${SEPOLIA.explorer}/tx/${LIVE_SEPOLIA.fundTx}`} target="_blank" rel="noreferrer">fund tx</a>
             {" · "}
             <a href={`${SEPOLIA.explorer}/tx/${LIVE_SEPOLIA.buyTx}`} target="_blank" rel="noreferrer">$5 TSLAc buy tx</a>
-            {" · "}account holds 95 tUSDC + 0.0141829 TSLAc
+            {" · "}balances read live below
           </div>
         </div>
         <div className="live-check" id="live">
@@ -633,6 +662,9 @@ export default function Page() {
           )}
           {live && live.allowlist.length > 0 && (
             <div className="live-symbols">{live.allowlist.map((t: any) => t.symbol).join(" · ")}</div>
+          )}
+          {live && live.balances && (
+            <div className="live-holds">Holds {live.balances.usdc.toFixed(2)} tUSDC · {live.balances.stock.toFixed(8)} {live.balances.stockSymbol}</div>
           )}
           {liveErr && <div className="err">{liveErr}</div>}
         </div>
@@ -677,6 +709,7 @@ export default function Page() {
         <nav className="foot-col" aria-label="Product">
           <h4>Product</h4>
           <a href="#how">How it works</a>
+          <a href="#demo">Watch the demo</a>
           <a href="#mandate">Build a mandate</a>
           <a href="#faq">FAQ</a>
           <a href="#onchain-title">Live deployment</a>

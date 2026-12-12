@@ -12,6 +12,8 @@ export const SEPOLIA = {
   explorer: "https://sepolia.basescan.org",
 };
 
+export const FAUCET = "https://www.coinbase.com/faucets/base-ethereum-sepolia-faucet";
+
 export const LIVE_SEPOLIA = {
   factory: "0x5E81DE1c8cA2aF6384De637753C6eEBC0f39a409",
   usdc: "0xd3b8cf8f270C28E117E2a58eBCd48368C69eB8bb",
@@ -29,6 +31,8 @@ export type TestnetStack = {
   router: string;
   account: string;
   tokens: { address: string; symbol: string }[];
+  factoryTx?: string;
+  accountTx?: string;
 };
 
 const KEY = "mandate.testnet.v1";
@@ -134,5 +138,5 @@ export async function deployTestnetStack({
   const ar = await pub.waitForTransactionReceipt({ hash: accountHash });
   if (!ar.contractAddress) throw new Error("account deploy failed");
 
-  return { chainId: SEPOLIA.chainId, factory, usdc, router, account: ar.contractAddress, tokens };
+  return { chainId: SEPOLIA.chainId, factory, usdc, router, account: ar.contractAddress, tokens, factoryTx: factoryHash, accountTx: accountHash };
 }

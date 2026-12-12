@@ -3,6 +3,7 @@
 **Onchain guardrails for agents that trade tokenized stocks on Base.**
 
 Live: **https://mandate-smoky.vercel.app**
+Demo video: **https://mandate-smoky.vercel.app/demo.mp4** — 1:43, captions + voiceover.
 Track: Base "Stocks Maxxing Season" — **Agentic Stock Finance** ($20–21K).
 
 [![CI](https://github.com/itzebe/mandate/actions/workflows/ci.yml/badge.svg)](https://github.com/itzebe/mandate/actions/workflows/ci.yml)
@@ -15,18 +16,30 @@ Track: Base "Stocks Maxxing Season" — **Agentic Stock Finance** ($20–21K).
 ## For AI agents
 
 - [`llms.txt`](llms.txt) — concise project map for LLM crawlers.
-- [`llms-full.txt`](https://mandate-smoky.vercel.app/llms-full.txt) — README, AGENTS, TESTING, and SUBMISSION in one file.
+- [`llms-full.txt`](https://mandate-smoky.vercel.app/llms-full.txt) — README, AGENTS, TESTING, DEMO_SCRIPT, and SUBMISSION in one file.
 - [`AGENTS.md`](AGENTS.md) — build/test/deploy commands, architecture, and invariants.
 
 ## Test it
 
+- **Watch the demo:** [1:43 walkthrough](https://mandate-smoky.vercel.app/demo.mp4) with title/end cards, captions, and voiceover.
 - **Live, no wallet:** [open the app](https://mandate-smoky.vercel.app) and click **Run the 60-second demo**. It sets a mandate, proposes an allocation, executes the compiled `MandateAccount` bytecode in a local EVM, and shows **3 allowed, 4 blocked** with the exact revert reasons.
-- **Live onchain check:** [mandate-smoky.vercel.app/#live](https://mandate-smoky.vercel.app/#live) reads the Base Sepolia mandate from the chain — owner, caps, daily spend, and the 4-token allowlist. No wallet.
+- **With a wallet:** scroll to **03 / Test it with a wallet**. Connect MetaMask, Coinbase Wallet, Rabby, or any injected wallet, or create an in-browser burner; get Base Sepolia ETH; deploy the stack, fund the account, and buy. Real testnet transactions.
+- **Live onchain check:** [mandate-smoky.vercel.app/#live](https://mandate-smoky.vercel.app/#live) reads the Base Sepolia mandate from the chain — owner, caps, daily spend, balances, and the 4-token allowlist. No wallet.
 - **One command:** `npm install && npm run demo` prints the same end-to-end flow.
 - **Tests:** `npm test` — 38 assertions. CI runs typecheck, production audit, tests, demo, and build.
 - **Codespace:** [open in GitHub Codespaces](https://codespaces.new/itzebe/mandate) and run `npm run demo`.
 
 See [`TESTING.md`](TESTING.md) for the full guide.
+
+## Screenshots
+
+| Hero | Enforced run |
+|---|---|
+| ![Mandate hero](docs/screenshot-hero.png) | ![3 allowed, 4 blocked](docs/screenshot-run.png) |
+| **Live onchain proof** | **Test with a wallet** |
+| ![Live Base Sepolia proof](docs/screenshot-live.png) | ![Wallet test path](docs/screenshot-wallet.png) |
+
+![Demo video section](docs/screenshot-demo.png)
 
 ## The problem
 
@@ -51,7 +64,7 @@ violations revert in the contract, not in a system prompt.
    `MandateAccount` bytecode** in an in-process EVM. Allowed actions emit events; violations revert
    with the exact custom error (`PerTxCapExceeded`, `DailyCapExceeded`, `PortfolioCapExceeded`,
    `TokenNotAllowed`, `MandateExpired`, `MandateRevoked`).
-4. **Go onchain** — one click deploys the full **Base Sepolia** testnet stack (tUSDC, mock stock tokens, a real constant-product AMM with seeded liquidity, and `MandateAccount`). This build is testnet-only; the mainnet path is deferred.
+4. **Go onchain** — connect a browser wallet or create an in-browser burner, get Base Sepolia ETH, then one click deploys the full testnet stack (tUSDC, mock stock tokens, a real constant-product AMM with seeded liquidity, and `MandateAccount`). Fund and buy through the mandate. This build is testnet-only; the mainnet path is deferred.
 
 ## Networks
 
@@ -144,6 +157,11 @@ llms.txt                         LLM crawler map (site copy in public/llms.txt)
 public/robots.txt                AI crawler allowances + sitemap
 public/sitemap.xml               sitemap
 public/llms-full.txt             generated full docs (README + AGENTS + TESTING + SUBMISSION)
+public/demo.mp4                  1:43 demo video (voiceover + captions)
+public/demo-poster.jpg           video poster
+docs/screenshot-*.png            hero, enforced run, live proof, wallet path
+scripts/record-demo.mjs          Playwright demo video recorder
+scripts/shots.mjs                clean repo screenshot capture
 contracts/MandateAccount.sol     policy-enforcing account
 contracts/mocks/Mocks.sol        USDC/stock tokens + Slipstream-style router (local EVM only)
 scripts/compile.mjs              solc -> lib/generated/artifacts.json

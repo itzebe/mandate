@@ -15,6 +15,7 @@ Live: https://mandate-smoky.vercel.app
 **Onchain guardrails for agents that trade tokenized stocks on Base.**
 
 Live: **https://mandate-smoky.vercel.app**
+Demo video: **https://mandate-smoky.vercel.app/demo.mp4** — 1:43, captions + voiceover.
 Track: Base "Stocks Maxxing Season" — **Agentic Stock Finance** ($20–21K).
 
 [![CI](https://github.com/itzebe/mandate/actions/workflows/ci.yml/badge.svg)](https://github.com/itzebe/mandate/actions/workflows/ci.yml)
@@ -27,18 +28,30 @@ Track: Base "Stocks Maxxing Season" — **Agentic Stock Finance** ($20–21K).
 ## For AI agents
 
 - [`llms.txt`](llms.txt) — concise project map for LLM crawlers.
-- [`llms-full.txt`](https://mandate-smoky.vercel.app/llms-full.txt) — README, AGENTS, and SUBMISSION in one file.
+- [`llms-full.txt`](https://mandate-smoky.vercel.app/llms-full.txt) — README, AGENTS, TESTING, DEMO_SCRIPT, and SUBMISSION in one file.
 - [`AGENTS.md`](AGENTS.md) — build/test/deploy commands, architecture, and invariants.
 
 ## Test it
 
+- **Watch the demo:** [1:43 walkthrough](https://mandate-smoky.vercel.app/demo.mp4) with title/end cards, captions, and voiceover.
 - **Live, no wallet:** [open the app](https://mandate-smoky.vercel.app) and click **Run the 60-second demo**. It sets a mandate, proposes an allocation, executes the compiled `MandateAccount` bytecode in a local EVM, and shows **3 allowed, 4 blocked** with the exact revert reasons.
-- **Live onchain check:** [mandate-smoky.vercel.app/#live](https://mandate-smoky.vercel.app/#live) reads the Base Sepolia mandate from the chain — owner, caps, daily spend, and the 4-token allowlist. No wallet.
+- **With a wallet:** scroll to **03 / Test it with a wallet**. Connect MetaMask, Coinbase Wallet, Rabby, or any injected wallet, or create an in-browser burner; get Base Sepolia ETH; deploy the stack, fund the account, and buy. Real testnet transactions.
+- **Live onchain check:** [mandate-smoky.vercel.app/#live](https://mandate-smoky.vercel.app/#live) reads the Base Sepolia mandate from the chain — owner, caps, daily spend, balances, and the 4-token allowlist. No wallet.
 - **One command:** `npm install && npm run demo` prints the same end-to-end flow.
 - **Tests:** `npm test` — 38 assertions. CI runs typecheck, production audit, tests, demo, and build.
 - **Codespace:** [open in GitHub Codespaces](https://codespaces.new/itzebe/mandate) and run `npm run demo`.
 
 See [`TESTING.md`](TESTING.md) for the full guide.
+
+## Screenshots
+
+| Hero | Enforced run |
+|---|---|
+| ![Mandate hero](docs/screenshot-hero.png) | ![3 allowed, 4 blocked](docs/screenshot-run.png) |
+| **Live onchain proof** | **Test with a wallet** |
+| ![Live Base Sepolia proof](docs/screenshot-live.png) | ![Wallet test path](docs/screenshot-wallet.png) |
+
+![Demo video section](docs/screenshot-demo.png)
 
 ## The problem
 
@@ -63,7 +76,7 @@ violations revert in the contract, not in a system prompt.
    `MandateAccount` bytecode** in an in-process EVM. Allowed actions emit events; violations revert
    with the exact custom error (`PerTxCapExceeded`, `DailyCapExceeded`, `PortfolioCapExceeded`,
    `TokenNotAllowed`, `MandateExpired`, `MandateRevoked`).
-4. **Go onchain** — one click deploys the full **Base Sepolia** testnet stack (tUSDC, mock stock tokens, a real constant-product AMM with seeded liquidity, and `MandateAccount`). This build is testnet-only; the mainnet path is deferred.
+4. **Go onchain** — connect a browser wallet or create an in-browser burner, get Base Sepolia ETH, then one click deploys the full testnet stack (tUSDC, mock stock tokens, a real constant-product AMM with seeded liquidity, and `MandateAccount`). Fund and buy through the mandate. This build is testnet-only; the mainnet path is deferred.
 
 ## Networks
 
@@ -155,7 +168,12 @@ TESTING.md                       test guide: live demo, one command, 38 tests
 llms.txt                         LLM crawler map (site copy in public/llms.txt)
 public/robots.txt                AI crawler allowances + sitemap
 public/sitemap.xml               sitemap
-public/llms-full.txt             generated full docs (README + AGENTS + SUBMISSION)
+public/llms-full.txt             generated full docs (README + AGENTS + TESTING + SUBMISSION)
+public/demo.mp4                  1:43 demo video (voiceover + captions)
+public/demo-poster.jpg           video poster
+docs/screenshot-*.png            hero, enforced run, live proof, wallet path
+scripts/record-demo.mjs          Playwright demo video recorder
+scripts/shots.mjs                clean repo screenshot capture
 contracts/MandateAccount.sol     policy-enforcing account
 contracts/mocks/Mocks.sol        USDC/stock tokens + Slipstream-style router (local EVM only)
 scripts/compile.mjs              solc -> lib/generated/artifacts.json
@@ -240,6 +258,7 @@ npm install
 npm run compile      # solc -> lib/generated/artifacts.json
 npm test             # 38 contract assertions
 npm run demo         # end-to-end: proposal + allowed/blocked run
+npm run demo:video   # record the 1:43 demo video (needs Chromium + Playwright ffmpeg)
 npx tsc --noEmit
 npm run build
 npm run llms         # regenerate public/llms-full.txt
@@ -296,7 +315,9 @@ fix.
 - `BLUEPRINT.md` — architecture and threat model.
 - `SUBMISSION.md` — hackathon pack.
 - `SECURITY.md` — disclosure policy.
-- `TESTING.md` — judge path, one-command demo, and expected results.
+- `TESTING.md` — no-wallet and wallet test paths, one-command demo, and expected results.
+- `DEMO_SCRIPT.md` — demo video voiceover, shot list, and re-record commands.
+- `X_POST.md` — draft X post for the Stocks Maxxing submission.
 
 
 ---
@@ -328,7 +349,30 @@ Expected: **3 allowed, 4 blocked**.
 
 4. Scroll to **03 / Go onchain** and click **Verify the live mandate**, or open
    https://mandate-smoky.vercel.app/#live. It reads the live Base Sepolia account
-   `0x61BE598f…78d8` and shows the owner, caps, daily spend, and the 4-token allowlist. No wallet.
+   `0x61BE598f…78d8` and shows the owner, caps, daily spend, balances, and the 4-token allowlist. No wallet.
+
+## In production, with a wallet
+
+1. Open https://mandate-smoky.vercel.app and scroll to **03 / Test it with a wallet**.
+2. Click **Connect wallet** (MetaMask, Coinbase Wallet, Rabby, or any injected EIP-1193 wallet), or
+   **Use a burner test wallet**. The burner is generated in the browser and stored in localStorage;
+   it is testnet-only.
+3. Copy the address and click **Get testnet ETH**. Use the faucet, then click **refresh** on the gas
+   balance.
+4. Click **Deploy testnet stack** and confirm two transactions (factory + mandate account). You
+   receive 10,000 tUSDC. The card shows the deploy tx links.
+5. Click **Fund & buy on Sepolia** and confirm the tUSDC transfer and the `executeStockBuy`
+   transaction. Open the buy tx on Basescan.
+6. Click **clear** on the burner when you are done. The key is only in this browser.
+
+Expected: the wallet card shows **Base Sepolia**, a non-zero gas balance, and the burner/browser mode;
+the testnet card shows the factory, AMM, account, tokens, and deploy tx links; the onchain run card
+shows the buy tx.
+
+## Demo video
+
+[Watch the 1:43 walkthrough](https://mandate-smoky.vercel.app/demo.mp4) — title/end cards, captions,
+and voiceover. It shows the no-wallet demo, the live Base Sepolia proof, and the wallet/burner path.
 
 ## One command, locally
 
@@ -382,13 +426,74 @@ This is testnet-only. Do not send mainnet funds. Report vulnerabilities via
 
 ---
 
+# Demo script
+
+# Demo video — Mandate
+
+**Produced:** https://mandate-smoky.vercel.app/demo.mp4  
+**File:** `public/demo.mp4` · 1:43 · 1280×720 · H.264/AAC · voiceover + captions  
+**Poster:** `public/demo-poster.jpg`  
+**Voice:** edge-tts `en-US-AriaNeural`, rate −5%. Any narrator can read the same script.
+
+## Voiceover
+
+AI agents can now trade tokenized stocks around the clock. The problem is not intelligence. It is permission.
+
+Mandate is an onchain mandate account for agents that trade tokenized stocks on Base. The owner sets the allowlist, the per-trade cap, the daily cap, the portfolio ceiling, the weight cap, and an expiry. The agent can research and propose, but the contract decides what it can execute.
+
+Run the sixty-second demo. It proposes a four-stock allocation, then executes the compiled MandateAccount bytecode. Three buys pass. A six-dollar trade reverts on the per-trade cap. A four-dollar trade reverts on the daily cap. A non-allowlisted token reverts. After the owner revokes, the next buy reverts. The agent never had more power than the mandate.
+
+The live Base Sepolia account reads back onchain: five dollars per trade, twelve a day, twenty portfolio, forty percent weight, four stocks.
+
+Judges can test it with a wallet too. Connect a browser wallet, or create a burner test wallet. Get testnet ETH, deploy the stack, fund the account, and buy. Every step is a real Base Sepolia transaction.
+
+A system prompt is not a control. The contract is. Mandate. The agent proposes. The contract decides. Live at mandate-smoky.vercel.app.
+
+## Shot list
+
+| Time | Scene | Caption |
+|---|---|---|
+| 0:00 | Title card | Mandate · Guardrails for agents that trade tokenized stocks |
+| 0:07 | Hero | An agent with a wallet. A human with a mandate. |
+| 0:15 | Proposal | The agent proposes a sourced allocation. |
+| 0:25 | Enforced run | Three buys pass. Four violations revert. |
+| 0:35 | Results | Per-trade, daily, allowlist, revoked: the contract refuses. |
+| 0:55 | Live proof | Read the live Base Sepolia mandate from chain. |
+| 1:05 | Wallet path | Judges can test with a wallet too. |
+| 1:15 | Wallet path | Create a burner, get testnet ETH, deploy, fund, and buy. |
+| 1:25 | Why onchain | A system prompt is not a control. The contract is. |
+| 1:32 | End card | The agent proposes. The contract decides. |
+
+## Re-record
+
+```bash
+npm install
+npx playwright install ffmpeg          # Playwright's video muxer
+# Chromium at /usr/bin/chromium, or set CHROMIUM_PATH
+node scripts/record-demo.mjs           # writes /tmp/mandate-video/*.webm
+
+FF=$(node -e "process.stdout.write(require('@ffmpeg-installer/ffmpeg').path)")
+"$FF" -y -i /tmp/mandate-video/*.webm -i /tmp/mandate-voice.mp3 \
+  -filter_complex "[0:v]tpad=stop_mode=clone:stop_duration=8[v]" \
+  -map "[v]" -map 1:a -c:v libx264 -preset medium -crf 22 -pix_fmt yuv420p \
+  -c:a aac -b:a 128k -shortest -movflags +faststart public/demo.mp4
+"$FF" -y -ss 00:00:18 -i public/demo.mp4 -frames:v 1 -q:v 2 public/demo-poster.jpg
+```
+
+The voiceover is not committed; regenerate it from the script above with edge-tts, or record a
+narration. The video is testnet-only; no real funds.
+
+
+---
+
 # Submission pack
 
 # Submission pack — Mandate
 
 Live app: **https://mandate-smoky.vercel.app**
+Demo video: **https://mandate-smoky.vercel.app/demo.mp4** — 1:43, voiceover + captions.
 Track: **Agentic Stock Finance** (Base "Stocks Maxxing Season")
-Repo: this workspace. Contract: `contracts/MandateAccount.sol`.
+Repo: https://github.com/itzebe/mandate. Contract: `contracts/MandateAccount.sol`.
 
 > Drafts below. Posting to X and the submission form require the operator's accounts; nothing here
 > was auto-posted.
@@ -444,7 +549,11 @@ were fixed. Live: https://mandate-smoky.vercel.app
 
 ---
 
-## 3. 90-second demo video script
+## 3. Demo video (1:43 produced; 90-second cut below)
+
+Produced video: **https://mandate-smoky.vercel.app/demo.mp4** (1:43, voiceover + captions). It shows
+the no-wallet demo, the live Base Sepolia proof, and the wallet/burner path. The shorter shot list
+below is a backup cut.
 
 | Time | Shot | Voiceover |
 |---|---|---|
@@ -467,15 +576,19 @@ the hero's **Run the 60-second demo** runs the whole flow without a wallet.
 - **Project name:** Mandate
 - **Track:** Agentic Stock Finance
 - **Live URL:** https://mandate-smoky.vercel.app
+- **Demo video:** https://mandate-smoky.vercel.app/demo.mp4
 - **One-liner:** Revocable onchain guardrails for AI agents trading tokenized stocks on Base.
 - **What it does:** Mandate builder → sourced proposal with refusals → execution against the real
   `MandateAccount` bytecode → decoded allow/deny results → one-click Base Sepolia testnet stack.
 - **Judge path:** the hero's **Run the 60-second demo** runs mandate → proposal → enforced run
   without a wallet (3 allowed, 4 blocked); **Verify the live mandate** reads the Base Sepolia
-  account from chain.
+  account from chain; **Test with a wallet** connects MetaMask/Coinbase Wallet/Rabby or creates a
+  burner, gets testnet ETH, deploys the stack, funds the account, and buys.
 - **How it uses tokenized stocks:** allowlist of live Coinbase `0xb200…` tokenized-stock contracts;
   the testnet AMM implements the same `exactInputSingle` interface; caps are USDC notional. Mainnet
   Slipstream execution is deferred.
+- **Wallet test:** connect an injected wallet or create an in-browser burner, get Base Sepolia ETH,
+  deploy the testnet stack, fund the mandate account, and execute a real `executeStockBuy` transaction.
 - **Onchain usage:** `MandateAccount.sol` executed in a local EVM for the demo; one-click Base Sepolia deploy of `TestnetFactory` (tUSDC, mock stocks, constant-product AMM, liquidity) + `MandateAccount`. Live: factory `0x5E81DE1c8cA2aF6384De637753C6eEBC0f39a409`, tUSDC `0xd3b8cf8f270C28E117E2a58eBCd48368C69eB8bb`, AMM `0x1da8a1C69FA9a60b6fd0136053870ac453311380`, account `0x61BE598fFDA308D95264f7A2A20Bd71FEe4B78d8`. Mainnet execution is deferred.
 - **US compliance:** testnet-only build; no mainnet trading or deploy path is shipped. Simulation and Sepolia execution are open to everyone.
 - **Original work:** yes, written during the quest period. Open-source libraries: Next.js, React,

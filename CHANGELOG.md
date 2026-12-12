@@ -4,6 +4,23 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.0] - 2026-12-12
+
+### Added
+
+- Wallet test path: injected wallet or in-browser burner, Base Sepolia faucet link, gas balance,
+  deploy transaction links, and clear rejection/insufficient-gas errors.
+- Judge path in the hero and a "Test it with a wallet" section with no-wallet/with-wallet guidance.
+- Live account balances (`tUSDC` + first stock) in `/api/live` and the onchain card.
+- 1:43 demo video with title/end cards, captions, and voiceover (`public/demo.mp4`), plus a poster.
+- Repo screenshots in `docs/`, `DEMO_SCRIPT.md`, and an `X_POST.md` draft.
+
+### Changed
+
+- Onchain section reframed around two judge paths: no wallet (60-second demo) and with a wallet
+  (deploy/fund/buy).
+- The live operator card reads balances live instead of a static balance line.
+
 ## [0.1.0] - 2026-12-11
 
 ### Added
