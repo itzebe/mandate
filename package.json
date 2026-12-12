@@ -18,7 +18,7 @@
     "@ethereumjs/util": "^9.1.0",
     "@ethereumjs/vm": "^8.1.1",
     "ethers": "^6.17.0",
-    "next": "^15.5.29",
+    "next": "^16.5.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "viem": "^2.58.13"
