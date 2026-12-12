@@ -33,7 +33,7 @@
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "playwright-core": "^1.66.0",
-    "solc": "0.8.26",
+    "solc": "0.8.39",
     "tsx": "^4.23.15",
     "typescript": "^6.0.3",
     "vercel": "^69.0.0"
