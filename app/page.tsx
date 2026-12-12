@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
 import DeployPanel from "../components/DeployPanel";
+import { LIVE_SEPOLIA, SEPOLIA } from "../lib/testnet";
 import type { MandateInput, SimResult, Token } from "../lib/types";
 import type { Proposal } from "../lib/propose";
 import type { LiveQuote } from "../lib/quote";
@@ -429,6 +430,18 @@ export default function Page() {
           </p>
         </div>
         <DeployPanel mandate={m} allowlist={allowTokens} />
+        <div className="mcard" style={{ marginTop: 12 }}>
+          <div className="kv"><span>Live operator deployment</span><span className="v">Base Sepolia · real tx</span></div>
+          <div className="kv"><span>Mandate account</span><span className="v"><a href={`${SEPOLIA.explorer}/address/${LIVE_SEPOLIA.account}`} target="_blank" rel="noreferrer">{LIVE_SEPOLIA.account.slice(0, 10)}…</a></span></div>
+          <div className="kv"><span>Testnet AMM</span><span className="v"><a href={`${SEPOLIA.explorer}/address/${LIVE_SEPOLIA.router}`} target="_blank" rel="noreferrer">{LIVE_SEPOLIA.router.slice(0, 10)}…</a></span></div>
+          <div className="kv"><span>Factory</span><span className="v"><a href={`${SEPOLIA.explorer}/address/${LIVE_SEPOLIA.factory}`} target="_blank" rel="noreferrer">{LIVE_SEPOLIA.factory.slice(0, 10)}…</a></span></div>
+          <div className="digest">
+            <a href={`${SEPOLIA.explorer}/tx/${LIVE_SEPOLIA.fundTx}`} target="_blank" rel="noreferrer">fund tx</a>
+            {" · "}
+            <a href={`${SEPOLIA.explorer}/tx/${LIVE_SEPOLIA.buyTx}`} target="_blank" rel="noreferrer">$5 TSLAc buy tx</a>
+            {" · "}account holds 95 tUSDC + 0.0141829 TSLAc
+          </div>
+        </div>
       </section>
 
       <footer className="foot">

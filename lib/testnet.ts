@@ -12,6 +12,16 @@ export const SEPOLIA = {
   explorer: "https://sepolia.basescan.org",
 };
 
+export const LIVE_SEPOLIA = {
+  factory: "0x5E81DE1c8cA2aF6384De637753C6eEBC0f39a409",
+  usdc: "0xd3b8cf8f270C28E117E2a58eBCd48368C69eB8bb",
+  router: "0x1da8a1C69FA9a60b6fd0136053870ac453311380",
+  account: "0x61BE598fFDA308D95264f7A2A20Bd71FEe4B78d8",
+  tsla: "0x88748B4713047930692Ac44e54fef8d29Cc2C014",
+  fundTx: "0x921ebb1ff08539dafdcd80700070cb5aad5d69bb42176fd40ae0fd489e358ab3",
+  buyTx: "0x68910cec44f3eba85b36acb7949902f227f7832ff9ed6af21a75c82228e1e08f",
+} as const;
+
 export type TestnetStack = {
   chainId: number;
   factory: string;

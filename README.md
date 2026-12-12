@@ -79,6 +79,18 @@ mandate. The constructor rejects a USDC/router address with no code. Allowlist i
 - Then: `node scripts/deploy-testnet.mjs` deploys the factory, the account, funds it, and executes a
   real $5 swap on Base Sepolia.
 
+## Live Base Sepolia deployment
+
+Real transactions, no mainnet spend.
+
+- Factory: https://sepolia.basescan.org/address/0x5E81DE1c8cA2aF6384De637753C6eEBC0f39a409
+- tUSDC: https://sepolia.basescan.org/address/0xd3b8cf8f270C28E117E2a58eBCd48368C69eB8bb
+- Testnet AMM: https://sepolia.basescan.org/address/0x1da8a1C69FA9a60b6fd0136053870ac453311380
+- MandateAccount: https://sepolia.basescan.org/address/0x61BE598fFDA308D95264f7A2A20Bd71FEe4B78d8
+- Fund tx: https://sepolia.basescan.org/tx/0x921ebb1ff08539dafdcd80700070cb5aad5d69bb42176fd40ae0fd489e358ab3
+- $5 TSLAc buy tx: https://sepolia.basescan.org/tx/0x68910cec44f3eba85b36acb7949902f227f7832ff9ed6af21a75c82228e1e08f
+- Result: the account holds **95 tUSDC + 0.0141829 TSLAc**.
+
 ## Run locally
 
 ```bash
