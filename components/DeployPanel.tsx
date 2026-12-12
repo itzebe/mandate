@@ -164,6 +164,8 @@ export default function DeployPanel({ mandate, allowlist }: { mandate: MandateIn
     setStatus("Connecting to Base Sepolia…");
     try {
       const { account, wallet: walletClient, pub } = await session();
+      const gas = await pub.getBalance({ address: account as `0x${string}` });
+      if (gas === 0n) throw new Error("Not enough Base Sepolia ETH for gas. Copy your address and use Get testnet ETH.");
       setStatus("Deploying tUSDC, stock tokens, AMM, and liquidity…");
       const prices = await referencePrices();
       const stack = await deployTestnetStack({
@@ -192,7 +194,10 @@ export default function DeployPanel({ mandate, allowlist }: { mandate: MandateIn
     try {
       if (!testnet) throw new Error("Deploy the testnet stack first.");
       const { account, wallet: walletClient, pub } = await session();
+      const gas = await pub.getBalance({ address: account as `0x${string}` });
+      if (gas === 0n) throw new Error("Not enough Base Sepolia ETH for gas. Copy your address and use Get testnet ETH.");
       const perTx = parseUnits(String(mandate.perTxCapUsdc), 6);
+      const txAccount = walletClient.account ?? (account as `0x${string}`);
       const ownerBal = (await pub.readContract({
         address: testnet.usdc as `0x${string}`,
         abi: usdcAbi,
@@ -214,15 +219,17 @@ export default function DeployPanel({ mandate, allowlist }: { mandate: MandateIn
           abi: usdcAbi,
           functionName: "transfer",
           args: [testnet.account as `0x${string}`, amount],
-          account: account as `0x${string}`,
+          account: txAccount,
         });
         await pub.waitForTransactionReceipt({ hash: h });
       }
-      const token = testnet.tokens[0];
+      const token = testnet.tokens.find((t) => t.symbol === "TSLAc");
+      if (!token) throw new Error("Add TSLAc to the allowlist to use the testnet buy.");
+      const quoteToken = allowlist.find((t) => t.symbol === token.symbol) ?? token;
       const qr = await fetch("/api/quote", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ tokens: [{ address: token.address, symbol: token.symbol }], usdcIn: Number(amount) / 1e6 }),
+        body: JSON.stringify({ tokens: [{ address: quoteToken.address, symbol: quoteToken.symbol }], usdcIn: Number(amount) / 1e6 }),
       });
       const qd = await qr.json();
       const q = (qd.quotes ?? [])[0];
@@ -238,7 +245,7 @@ export default function DeployPanel({ mandate, allowlist }: { mandate: MandateIn
           parseUnits(String(q.minOut), 8),
           BigInt(Math.floor(Date.now() / 1000) + 600),
         ],
-        account: account as `0x${string}`,
+        account: txAccount,
       });
       setRunTx(h2);
       await pub.waitForTransactionReceipt({ hash: h2 });

@@ -8,7 +8,7 @@ const A = artifacts as Record<string, { abi: any[]; bytecode: string }>;
 export const SEPOLIA = {
   chainId: 84532,
   chainIdHex: "0x14a34",
-  rpc: "https://sepolia.base.org",
+  rpc: "https://base-sepolia-rpc.publicnode.com",
   explorer: "https://sepolia.basescan.org",
 };
 
@@ -81,7 +81,7 @@ export async function deployTestnetStack({
     abi: A.TestnetFactory.abi,
     bytecode: A.TestnetFactory.bytecode as `0x${string}`,
     args: [account, symbols, pricesUsd8],
-    account,
+    account: wallet.account ?? account,
     chain: baseSepolia,
   });
   const fr = await pub.waitForTransactionReceipt({ hash: factoryHash });
@@ -132,7 +132,7 @@ export async function deployTestnetStack({
       tokens.map((t) => t.address),
       tokens.map(() => 10),
     ],
-    account,
+    account: wallet.account ?? account,
     chain: baseSepolia,
   });
   const ar = await pub.waitForTransactionReceipt({ hash: accountHash });

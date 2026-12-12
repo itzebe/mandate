@@ -363,7 +363,7 @@ export default function Page() {
           <h4>Watch the 1:43 demo</h4>
           <span className="src">no wallet needed · captions + voiceover</span>
         </div>
-        <video className="demo-video" controls preload="metadata" poster="/demo-poster.jpg">
+        <video className="demo-video" controls preload="metadata" poster="/demo-poster.jpg" aria-label="Mandate 1:43 demo video with captions">
           <source src="/demo.mp4" type="video/mp4" />
         </video>
       </section>
