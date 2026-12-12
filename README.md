@@ -8,14 +8,25 @@ Track: Base "Stocks Maxxing Season" — **Agentic Stock Finance** ($20–21K).
 [![CI](https://github.com/itzebe/mandate/actions/workflows/ci.yml/badge.svg)](https://github.com/itzebe/mandate/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-black.svg)](LICENSE)
 [![Live](https://img.shields.io/badge/live-mandate--smoky.vercel.app-black.svg)](https://mandate-smoky.vercel.app)
+[![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/itzebe/mandate)
 
 ---
 
 ## For AI agents
 
 - [`llms.txt`](llms.txt) — concise project map for LLM crawlers.
-- [`llms-full.txt`](https://mandate-smoky.vercel.app/llms-full.txt) — README, AGENTS, and SUBMISSION in one file.
+- [`llms-full.txt`](https://mandate-smoky.vercel.app/llms-full.txt) — README, AGENTS, TESTING, and SUBMISSION in one file.
 - [`AGENTS.md`](AGENTS.md) — build/test/deploy commands, architecture, and invariants.
+
+## Test it
+
+- **Live, no wallet:** [open the app](https://mandate-smoky.vercel.app) and click **Run the 60-second demo**. It sets a mandate, proposes an allocation, executes the compiled `MandateAccount` bytecode in a local EVM, and shows **3 allowed, 4 blocked** with the exact revert reasons.
+- **Live onchain check:** [mandate-smoky.vercel.app/#live](https://mandate-smoky.vercel.app/#live) reads the Base Sepolia mandate from the chain — owner, caps, daily spend, and the 4-token allowlist. No wallet.
+- **One command:** `npm install && npm run demo` prints the same end-to-end flow.
+- **Tests:** `npm test` — 38 assertions. CI runs typecheck, production audit, tests, demo, and build.
+- **Codespace:** [open in GitHub Codespaces](https://codespaces.new/itzebe/mandate) and run `npm run demo`.
+
+See [`TESTING.md`](TESTING.md) for the full guide.
 
 ## The problem
 
@@ -105,6 +116,7 @@ Real transactions, no mainnet spend.
 
 ```bash
 npm install
+npm run demo         # one-command end-to-end proof
 npm run dev          # http://localhost:3000
 ```
 
@@ -112,6 +124,7 @@ npm run dev          # http://localhost:3000
 
 ```bash
 npm test             # 38/38 assertions against real bytecode in @ethereumjs/vm
+npm run demo         # end-to-end: proposal + allowed/blocked run
 npm run compile      # solc -> lib/generated/artifacts.json
 npm run build        # prebuild compiles, then next build
 ```
@@ -126,14 +139,16 @@ invalid mandates, allowlist length cap, and non-contract constructor.
 ```
 .github/                         CI, issue/PR templates, Dependabot, CODEOWNERS
 AGENTS.md                        instructions for AI coding agents
+TESTING.md                       test guide: live demo, one command, 38 tests
 llms.txt                         LLM crawler map (site copy in public/llms.txt)
 public/robots.txt                AI crawler allowances + sitemap
 public/sitemap.xml               sitemap
-public/llms-full.txt             generated full docs (README + AGENTS + SUBMISSION)
+public/llms-full.txt             generated full docs (README + AGENTS + TESTING + SUBMISSION)
 contracts/MandateAccount.sol     policy-enforcing account
 contracts/mocks/Mocks.sol        USDC/stock tokens + Slipstream-style router (local EVM only)
 scripts/compile.mjs              solc -> lib/generated/artifacts.json
 scripts/test.mjs                 real-bytecode test suite
+scripts/demo.ts                  end-to-end demo (proposal + allowed/blocked run)
 scripts/llms.mjs                 generate public/llms-full.txt
 scripts/deploy-testnet.mjs       operator: factory + account + real Sepolia swap
 lib/evm.ts                       deploy + run a plan in @ethereumjs/vm; decode errors/events
@@ -156,8 +171,8 @@ components/DeployPanel.tsx       viem testnet deploy (tUSDC, stocks, AMM, Mandat
 
 ## Repository standards
 
-MIT licensed. CI runs the type-check, the 38 contract assertions, and a production build on every
-push. The repo includes issue and PR templates, a security policy, a code of conduct, Dependabot,
+MIT licensed. CI runs the type-check, the 38 contract assertions, the end-to-end demo, and a
+production build on every push. The repo includes issue and PR templates, a security policy, a code of conduct, Dependabot,
 CODEOWNERS, `AGENTS.md` for AI contributors, and `llms.txt` / `llms-full.txt` for LLM crawlers.
 
 ## Multi-model build

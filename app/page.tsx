@@ -117,6 +117,9 @@ export default function Page() {
   const [quotes, setQuotes] = useState<Record<string, LiveQuote>>({});
   const [busy, setBusy] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
+  const [live, setLive] = useState<any | null>(null);
+  const [liveBusy, setLiveBusy] = useState(false);
+  const [liveErr, setLiveErr] = useState<string | null>(null);
 
   useEffect(() => {
     fetch("/api/tokens").then((r) => r.json()).then((d) => {
@@ -127,6 +130,11 @@ export default function Page() {
       const chosen = picks.length ? picks : addrs.slice(0, 4);
       setAllow(chosen.map((t) => t.address));
     }).catch(() => setErr("Could not load tokenized stocks."));
+  }, []);
+
+  useEffect(() => {
+    if (typeof window !== "undefined" && window.location.hash === "#live") void checkLive();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const allowTokens = useMemo(() => tokens.filter((t) => allow.includes(t.address)), [tokens, allow]);
@@ -200,6 +208,73 @@ export default function Page() {
     } catch (e: any) { setErr(String(e.message ?? e)); } finally { setBusy(null); }
   }
 
+  async function runDemo() {
+    setBusy("demo"); setErr(null); setSim(null); setProposal(null);
+    try {
+      let universe = tokens;
+      if (!universe.length) {
+        const tr = await fetch("/api/tokens", { cache: "no-store" });
+        const td = await tr.json();
+        if (!tr.ok) throw new Error(td.error || "token list failed");
+        universe = td.tokens ?? [];
+        setTokens(universe);
+      }
+      const demoMandate: MandateInput = { perTxCapUsdc: 5, dailyCapUsdc: 12, portfolioCapUsdc: 20, maxWeightBps: 4000, expiryDays: 7 };
+      const wanted = ["TSLAc", "GOOGLc", "AMDc", "NFLXc"];
+      const preferred = wanted.map((s) => universe.find((t) => t.symbol === s)).filter(Boolean) as Token[];
+      const demoAllow = preferred.length >= 2 ? preferred : universe.slice(0, 4);
+      if (!demoAllow.length) throw new Error("token list is empty");
+      const demoBrief = "I want AI and megacap exposure. Keep each trade under $5 and no more than 40% in one name.";
+      setM(demoMandate);
+      setAllow(demoAllow.map((t) => t.address));
+      setBrief(demoBrief);
+
+      let prop: Proposal | null = null;
+      try {
+        const pr = await fetch("/api/propose", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ brief: demoBrief, mandate: demoMandate, allowlist: demoAllow }),
+        });
+        const pd = await pr.json();
+        if (!pr.ok) throw new Error(pd.error || "proposal failed");
+        prop = pd;
+        setProposal(pd);
+      } catch (e) {
+        console.warn("demo proposal fallback", e);
+      }
+
+      const plan = buildPlan(demoMandate, demoAllow, universe, prop);
+      const sr = await fetch("/api/simulate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ mandate: demoMandate, allowlist: demoAllow, actions: plan, fundUsdc: 1000 }),
+      });
+      const sd = await sr.json();
+      if (!sr.ok) throw new Error(sd.error || "simulation failed");
+      setSim(sd);
+      setTimeout(() => document.getElementById("run")?.scrollIntoView({ behavior: "smooth", block: "start" }), 150);
+    } catch (e: any) {
+      setErr(String(e.message ?? e));
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function checkLive() {
+    setLiveBusy(true); setLiveErr(null); setLive(null);
+    try {
+      const r = await fetch("/api/live", { cache: "no-store" });
+      const d = await r.json();
+      if (!r.ok) throw new Error(d.error || "live read failed");
+      setLive(d);
+    } catch (e: any) {
+      setLiveErr(String(e.message ?? e));
+    } finally {
+      setLiveBusy(false);
+    }
+  }
+
   const allowedCount = sim ? sim.actions.filter((a) => a.status === "allowed").length : null;
   const blockedCount = sim ? sim.actions.filter((a) => a.status === "blocked").length : null;
 
@@ -252,9 +327,13 @@ export default function Page() {
             per-stock weight cap, expiry, revoke. Everything else reverts.
           </p>
           <div className="hero-cta">
-            <a className="btn primary" href="#mandate">Build a mandate</a>
+            <button className="btn primary" type="button" onClick={runDemo} disabled={busy !== null}>
+              {busy === "demo" ? "Running the demo…" : "Run the 60-second demo"}
+            </button>
+            <a className="btn" href="#mandate">Build your own</a>
             <a className="btn" href="#faq">Read the FAQ</a>
           </div>
+          <p className="hero-note">No wallet or keys needed. The demo runs the compiled MandateAccount bytecode in a local EVM.</p>
         </div>
         <div className="seal" aria-label="Enforced onchain, 38 tests, 0 failures">
           <span>ENFORCED</span>
@@ -463,7 +542,7 @@ export default function Page() {
             )}
           </div>
 
-          <div className="block">
+          <div className="block" id="run">
             <div className="block-head">
               <h4>Run against the mandate</h4>
               <span className="src">real bytecode · live-priced · violations revert</span>
@@ -529,6 +608,33 @@ export default function Page() {
             <a href={`${SEPOLIA.explorer}/tx/${LIVE_SEPOLIA.buyTx}`} target="_blank" rel="noreferrer">$5 TSLAc buy tx</a>
             {" · "}account holds 95 tUSDC + 0.0141829 TSLAc
           </div>
+        </div>
+        <div className="live-check" id="live">
+          <div className="live-head">
+            <div>
+              <span className="live-title">Onchain verification</span>
+              <span className="live-sub">Reads the live Base Sepolia mandate. No wallet.</span>
+            </div>
+            <button className="btn small" type="button" onClick={checkLive} disabled={liveBusy}>
+              {liveBusy ? "Reading…" : "Verify the live mandate"}
+            </button>
+          </div>
+          {live && (
+            <div className="live-grid">
+              <div><span>Block</span><strong>{live.blockNumber}</strong></div>
+              <div><span>Owner</span><strong>{live.owner.slice(0, 8)}…</strong></div>
+              <div><span>Per trade</span><strong>{money(live.mandate.perTxCapUsdc)}</strong></div>
+              <div><span>Daily</span><strong>{money(live.mandate.dailyCapUsdc)}</strong></div>
+              <div><span>Portfolio</span><strong>{money(live.mandate.portfolioCapUsdc)}</strong></div>
+              <div><span>Weight</span><strong>{live.mandate.maxWeightBps / 100}%</strong></div>
+              <div><span>Spent today</span><strong>{money(live.dailySpentUsdc)}</strong></div>
+              <div><span>Allowlist</span><strong>{live.allowlist.length}</strong></div>
+            </div>
+          )}
+          {live && live.allowlist.length > 0 && (
+            <div className="live-symbols">{live.allowlist.map((t: any) => t.symbol).join(" · ")}</div>
+          )}
+          {liveErr && <div className="err">{liveErr}</div>}
         </div>
       </section>
 

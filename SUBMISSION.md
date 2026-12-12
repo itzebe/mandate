@@ -71,7 +71,8 @@ were fixed. Live: https://mandate-smoky.vercel.app
 Recording notes: 1280×720, browser zoom 100%, no personal data on screen. This build is
 testnet-only; the deploy panel uses Base Sepolia. Show the live operator card and its Basescan
 transactions as the onchain proof. The header now has How it works, Build a mandate, FAQ, and
-GitHub; if time allows, open `#faq` and show the mainnet/testnet and refusal answers.
+GitHub; if time allows, open `#faq` and show the mainnet/testnet and refusal answers. For judges,
+the hero's **Run the 60-second demo** runs the whole flow without a wallet.
 
 ---
 
@@ -83,6 +84,9 @@ GitHub; if time allows, open `#faq` and show the mainnet/testnet and refusal ans
 - **One-liner:** Revocable onchain guardrails for AI agents trading tokenized stocks on Base.
 - **What it does:** Mandate builder → sourced proposal with refusals → execution against the real
   `MandateAccount` bytecode → decoded allow/deny results → one-click Base Sepolia testnet stack.
+- **Judge path:** the hero's **Run the 60-second demo** runs mandate → proposal → enforced run
+  without a wallet (3 allowed, 4 blocked); **Verify the live mandate** reads the Base Sepolia
+  account from chain.
 - **How it uses tokenized stocks:** allowlist of live Coinbase `0xb200…` tokenized-stock contracts;
   the testnet AMM implements the same `exactInputSingle` interface; caps are USDC notional. Mainnet
   Slipstream execution is deferred.

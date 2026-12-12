@@ -23,6 +23,7 @@ jobs:
       - run: npm audit --omit=dev --audit-level=high
       - run: npx tsc --noEmit
       - run: npm test
+      - run: npm run demo
       - run: npm run build
         env:
           NEXT_TELEMETRY_DISABLED: "1"

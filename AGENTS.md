@@ -17,6 +17,7 @@ This repository is testnet-only. There is no mainnet execution path.
 npm install
 npm run compile      # solc -> lib/generated/artifacts.json
 npm test             # 38 contract assertions
+npm run demo         # end-to-end: proposal + allowed/blocked run
 npx tsc --noEmit
 npm run build
 npm run llms         # regenerate public/llms-full.txt
@@ -55,7 +56,7 @@ node scripts/deploy-testnet.mjs   # Base Sepolia; needs TESTNET_DEPLOYER_PK in .
 
 ## Verification
 
-Run `npx tsc --noEmit`, `npm test`, and `npm run build`. For UI changes, inspect the rendered page
+Run `npx tsc --noEmit`, `npm test`, `npm run demo`, and `npm run build`. For UI changes, inspect the rendered page
 in a browser at desktop and mobile widths. For contract changes, add a test that fails before the
 fix.
 
@@ -73,3 +74,4 @@ fix.
 - `BLUEPRINT.md` — architecture and threat model.
 - `SUBMISSION.md` — hackathon pack.
 - `SECURITY.md` — disclosure policy.
+- `TESTING.md` — judge path, one-command demo, and expected results.

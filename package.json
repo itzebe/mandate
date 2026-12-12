@@ -5,6 +5,8 @@
   "scripts": {
     "compile": "node scripts/compile.mjs",
     "test": "node scripts/test.mjs",
+    "predemo": "node scripts/compile.mjs",
+    "demo": "tsx scripts/demo.ts",
     "llms": "node scripts/llms.mjs",
     "prebuild": "node scripts/compile.mjs && node scripts/llms.mjs",
     "dev": "next dev",
@@ -28,6 +30,7 @@
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "solc": "0.8.26",
+    "tsx": "^4.23.15",
     "typescript": "^6.0.3",
     "vercel": "^69.0.0"
   },

@@ -20,6 +20,7 @@ Track: Base "Stocks Maxxing Season" — **Agentic Stock Finance** ($20–21K).
 [![CI](https://github.com/itzebe/mandate/actions/workflows/ci.yml/badge.svg)](https://github.com/itzebe/mandate/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-black.svg)](LICENSE)
 [![Live](https://img.shields.io/badge/live-mandate--smoky.vercel.app-black.svg)](https://mandate-smoky.vercel.app)
+[![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/itzebe/mandate)
 
 ---
 
@@ -28,6 +29,16 @@ Track: Base "Stocks Maxxing Season" — **Agentic Stock Finance** ($20–21K).
 - [`llms.txt`](llms.txt) — concise project map for LLM crawlers.
 - [`llms-full.txt`](https://mandate-smoky.vercel.app/llms-full.txt) — README, AGENTS, and SUBMISSION in one file.
 - [`AGENTS.md`](AGENTS.md) — build/test/deploy commands, architecture, and invariants.
+
+## Test it
+
+- **Live, no wallet:** [open the app](https://mandate-smoky.vercel.app) and click **Run the 60-second demo**. It sets a mandate, proposes an allocation, executes the compiled `MandateAccount` bytecode in a local EVM, and shows **3 allowed, 4 blocked** with the exact revert reasons.
+- **Live onchain check:** [mandate-smoky.vercel.app/#live](https://mandate-smoky.vercel.app/#live) reads the Base Sepolia mandate from the chain — owner, caps, daily spend, and the 4-token allowlist. No wallet.
+- **One command:** `npm install && npm run demo` prints the same end-to-end flow.
+- **Tests:** `npm test` — 38 assertions. CI runs typecheck, production audit, tests, demo, and build.
+- **Codespace:** [open in GitHub Codespaces](https://codespaces.new/itzebe/mandate) and run `npm run demo`.
+
+See [`TESTING.md`](TESTING.md) for the full guide.
 
 ## The problem
 
@@ -117,6 +128,7 @@ Real transactions, no mainnet spend.
 
 ```bash
 npm install
+npm run demo         # one-command end-to-end proof
 npm run dev          # http://localhost:3000
 ```
 
@@ -124,6 +136,7 @@ npm run dev          # http://localhost:3000
 
 ```bash
 npm test             # 38/38 assertions against real bytecode in @ethereumjs/vm
+npm run demo         # end-to-end: proposal + allowed/blocked run
 npm run compile      # solc -> lib/generated/artifacts.json
 npm run build        # prebuild compiles, then next build
 ```
@@ -138,6 +151,7 @@ invalid mandates, allowlist length cap, and non-contract constructor.
 ```
 .github/                         CI, issue/PR templates, Dependabot, CODEOWNERS
 AGENTS.md                        instructions for AI coding agents
+TESTING.md                       test guide: live demo, one command, 38 tests
 llms.txt                         LLM crawler map (site copy in public/llms.txt)
 public/robots.txt                AI crawler allowances + sitemap
 public/sitemap.xml               sitemap
@@ -146,6 +160,7 @@ contracts/MandateAccount.sol     policy-enforcing account
 contracts/mocks/Mocks.sol        USDC/stock tokens + Slipstream-style router (local EVM only)
 scripts/compile.mjs              solc -> lib/generated/artifacts.json
 scripts/test.mjs                 real-bytecode test suite
+scripts/demo.ts                  end-to-end demo (proposal + allowed/blocked run)
 scripts/llms.mjs                 generate public/llms-full.txt
 scripts/deploy-testnet.mjs       operator: factory + account + real Sepolia swap
 lib/evm.ts                       deploy + run a plan in @ethereumjs/vm; decode errors/events
@@ -168,8 +183,8 @@ components/DeployPanel.tsx       viem testnet deploy (tUSDC, stocks, AMM, Mandat
 
 ## Repository standards
 
-MIT licensed. CI runs the type-check, the 38 contract assertions, and a production build on every
-push. The repo includes issue and PR templates, a security policy, a code of conduct, Dependabot,
+MIT licensed. CI runs the type-check, the 38 contract assertions, the end-to-end demo, and a
+production build on every push. The repo includes issue and PR templates, a security policy, a code of conduct, Dependabot,
 CODEOWNERS, `AGENTS.md` for AI contributors, and `llms.txt` / `llms-full.txt` for LLM crawlers.
 
 ## Multi-model build
@@ -224,6 +239,7 @@ This repository is testnet-only. There is no mainnet execution path.
 npm install
 npm run compile      # solc -> lib/generated/artifacts.json
 npm test             # 38 contract assertions
+npm run demo         # end-to-end: proposal + allowed/blocked run
 npx tsc --noEmit
 npm run build
 npm run llms         # regenerate public/llms-full.txt
@@ -262,7 +278,7 @@ node scripts/deploy-testnet.mjs   # Base Sepolia; needs TESTNET_DEPLOYER_PK in .
 
 ## Verification
 
-Run `npx tsc --noEmit`, `npm test`, and `npm run build`. For UI changes, inspect the rendered page
+Run `npx tsc --noEmit`, `npm test`, `npm run demo`, and `npm run build`. For UI changes, inspect the rendered page
 in a browser at desktop and mobile widths. For contract changes, add a test that fails before the
 fix.
 
@@ -280,6 +296,88 @@ fix.
 - `BLUEPRINT.md` — architecture and threat model.
 - `SUBMISSION.md` — hackathon pack.
 - `SECURITY.md` — disclosure policy.
+- `TESTING.md` — judge path, one-command demo, and expected results.
+
+
+---
+
+# Testing
+
+# Testing Mandate
+
+Mandate is testnet-only. Nothing here moves real funds.
+
+## In production, no wallet
+
+1. Open https://mandate-smoky.vercel.app.
+2. Click **Run the 60-second demo**.
+3. The app sets a $5/trade, $12/day, $20 portfolio, 40% weight, 7-day mandate on TSLAc, GOOGLc,
+   AMDc, and NFLXc; proposes an allocation; executes the compiled `MandateAccount` bytecode in a
+   local EVM; and shows the results.
+
+Expected: **3 allowed, 4 blocked**.
+
+| # | Action | Result |
+|---|---|---|
+| 01–03 | Buy GOOGLc, AMDc, NFLXc at $3.00 | Allowed |
+| 04 | Buy TSLAc at $6.00 | `PerTxCapExceeded` |
+| 05 | Buy TSLAc at $4.00 | `DailyCapExceeded` |
+| 06 | Buy MSTRc at $2.00 | `TokenNotAllowed` |
+| 07 | Owner revokes | Info |
+| 08 | Buy TSLAc at $1.00 | `MandateRevoked` |
+
+4. Scroll to **03 / Go onchain** and click **Verify the live mandate**, or open
+   https://mandate-smoky.vercel.app/#live. It reads the live Base Sepolia account
+   `0x61BE598f…78d8` and shows the owner, caps, daily spend, and the 4-token allowlist. No wallet.
+
+## One command, locally
+
+```bash
+git clone https://github.com/itzebe/mandate.git
+cd mandate
+npm install
+npm run demo
+```
+
+Expected tail:
+
+```
+RESULT: 3 allowed, 4 blocked
+OK: end-to-end mandate demo passed
+```
+
+## The test suite
+
+```bash
+npm test          # 38 assertions against the compiled bytecode
+npx tsc --noEmit
+npm run build
+```
+
+CI runs the same on every push: `.github/workflows/ci.yml` (Node 22, production audit, typecheck,
+38 tests, demo, build).
+
+## What the demo proves
+
+- The mandate is enforced by `MandateAccount`, not by a prompt.
+- A per-trade overage reverts `PerTxCapExceeded`.
+- A daily overage reverts `DailyCapExceeded`.
+- A non-allowlisted token reverts `TokenNotAllowed`.
+- A post-revoke buy reverts `MandateRevoked`.
+- The agent cannot expand its own allowlist.
+
+## Deploy your own testnet stack
+
+1. Add Base Sepolia to your wallet (chain ID 84532).
+2. Get testnet ETH from https://faucet.zalalena.com/base.
+3. Open the app, set a mandate, click **Deploy testnet stack**.
+4. The app deploys tUSDC, mock stocks, the AMM, and `MandateAccount`, then funds the account with
+   10,000 tUSDC.
+
+## Security
+
+This is testnet-only. Do not send mainnet funds. Report vulnerabilities via
+[`SECURITY.md`](SECURITY.md).
 
 
 ---
@@ -359,7 +457,8 @@ were fixed. Live: https://mandate-smoky.vercel.app
 Recording notes: 1280×720, browser zoom 100%, no personal data on screen. This build is
 testnet-only; the deploy panel uses Base Sepolia. Show the live operator card and its Basescan
 transactions as the onchain proof. The header now has How it works, Build a mandate, FAQ, and
-GitHub; if time allows, open `#faq` and show the mainnet/testnet and refusal answers.
+GitHub; if time allows, open `#faq` and show the mainnet/testnet and refusal answers. For judges,
+the hero's **Run the 60-second demo** runs the whole flow without a wallet.
 
 ---
 
@@ -371,6 +470,9 @@ GitHub; if time allows, open `#faq` and show the mainnet/testnet and refusal ans
 - **One-liner:** Revocable onchain guardrails for AI agents trading tokenized stocks on Base.
 - **What it does:** Mandate builder → sourced proposal with refusals → execution against the real
   `MandateAccount` bytecode → decoded allow/deny results → one-click Base Sepolia testnet stack.
+- **Judge path:** the hero's **Run the 60-second demo** runs mandate → proposal → enforced run
+  without a wallet (3 allowed, 4 blocked); **Verify the live mandate** reads the Base Sepolia
+  account from chain.
 - **How it uses tokenized stocks:** allowlist of live Coinbase `0xb200…` tokenized-stock contracts;
   the testnet AMM implements the same `exactInputSingle` interface; caps are USDC notional. Mainnet
   Slipstream execution is deferred.
