@@ -3,7 +3,6 @@ import { readFileSync, writeFileSync } from "node:fs";
 const docs = [
   ["README.md", "README"],
   ["AGENTS.md", "AGENTS.md"],
-  ["BLUEPRINT.md", "Blueprint"],
   ["SUBMISSION.md", "Submission pack"],
 ];
 

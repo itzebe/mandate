@@ -7,9 +7,8 @@ Mandate is a Next.js app plus Solidity contracts. It runs a local EVM simulation
 ## Start here
 
 - [Live app](https://mandate-smoky.vercel.app): the builder, sourced proposal, enforced run, and onchain panel.
-- [Blueprint](https://mandate-smoky.vercel.app/BLUEPRINT.md): architecture, threat model, and invariants.
 - [GitHub repository](https://github.com/itzebe/mandate): source, contracts, tests, and deployment scripts.
-- [Full documentation](https://mandate-smoky.vercel.app/llms-full.txt): README, AGENTS, BLUEPRINT, and SUBMISSION in one file.
+- [Full documentation](https://mandate-smoky.vercel.app/llms-full.txt): README, AGENTS, and SUBMISSION in one file.
 
 ## Contracts
 

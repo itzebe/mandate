@@ -11,6 +11,59 @@ type PlanItem = { type: "buy" | "revoke"; token?: string; usdc?: number; symbol?
 const DEFAULT_ALLOW = ["TSLAc", "GOOGLc", "AMDc", "NFLXc"];
 const round2 = (n: number) => Math.round(n * 100) / 100;
 const money = (n: number) => "$" + n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const FAQ = [
+  {
+    q: "What is Mandate?",
+    a: "A smart account with an owner-set onchain mandate for an AI trading agent. The owner chooses the stocks, caps, per-stock weight, and expiry; the agent can only buy inside that policy.",
+  },
+  {
+    q: "What can the agent do?",
+    a: "Research, propose an allocation with sources, and execute buys that pass the mandate. It cannot withdraw, change the allowlist, raise a cap, or extend the expiry.",
+  },
+  {
+    q: "What happens when it exceeds the mandate?",
+    a: "The contract reverts before funds move. The demo decodes the exact reason: PerTxCapExceeded, DailyCapExceeded, PortfolioCapExceeded, WeightCapExceeded, TokenNotAllowed, MandateExpired, or MandateRevoked.",
+  },
+  {
+    q: "Can the agent expand its own allowlist?",
+    a: "No. It refuses and gives the owner a one-click owner action. Only the owner's action or wallet can add a ticker.",
+  },
+  {
+    q: "Is this mainnet?",
+    a: "No. This build is testnet-only on Base Sepolia. There is no mainnet trading or deploy path, and no real funds are at risk.",
+  },
+  {
+    q: "How do I try it?",
+    a: "Set the caps and allowlist, click Propose, then Run agent. The run executes the real compiled MandateAccount bytecode in a local EVM. To go onchain, connect a wallet and deploy the Base Sepolia stack.",
+  },
+  {
+    q: "Where do the prices come from?",
+    a: "The quote reads the live Slipstream reference mid. The testnet AMM is seeded at that price; it is not a live NAV oracle and not real stock liquidity.",
+  },
+  {
+    q: "Why onchain instead of a system prompt?",
+    a: "A system prompt is not a control. The mandate is enforced by the contract, so a prompt injection, a bug, or a compromised agent key cannot exceed the owner's limits.",
+  },
+  {
+    q: "Is this investment advice?",
+    a: "No. It is a testnet reference implementation for agent guardrails. 18+, outside the US, not investment advice.",
+  },
+  {
+    q: "Where is the code?",
+    a: "GitHub: itzebe/mandate, MIT licensed. The repo includes the contracts, 38 assertions, CI, and the testnet deploy script.",
+  },
+];
+
+const faqJsonLd = {
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  mainEntity: FAQ.map((item) => ({
+    "@type": "Question",
+    name: item.q,
+    acceptedAnswer: { "@type": "Answer", text: item.a },
+  })),
+};
+
 
 function buildPlan(m: MandateInput, allow: Token[], universe: Token[], proposal: Proposal | null): PlanItem[] {
   const plan: PlanItem[] = [];
@@ -151,7 +204,8 @@ export default function Page() {
   const blockedCount = sim ? sim.actions.filter((a) => a.status === "blocked").length : null;
 
   return (
-    <main className="shell">
+    <main className="shell" id="top">
+      <a className="skip" href="#mandate">Skip to the mandate builder</a>
       <div className="tape" aria-hidden="true">
         <div className="tape-track">
           {(allowTokens.length ? [...allowTokens, ...allowTokens] : []).map((t, i) => {
@@ -176,9 +230,12 @@ export default function Page() {
             <p className="tagline">Onchain guardrails for agents that trade tokenized stocks on Base.</p>
           </div>
         </div>
-        <nav className="nav" aria-label="Network and docs">
+        <nav className="nav" aria-label="Primary">
           <span className="pill live">Base Sepolia · testnet</span>
-          <a className="pill" href="/BLUEPRINT.md" target="_blank" rel="noreferrer">Blueprint</a>
+          <a className="nav-link" href="#how">How it works</a>
+          <a className="nav-link" href="#mandate">Build a mandate</a>
+          <a className="nav-link" href="#faq">FAQ</a>
+          <a className="nav-link" href="https://github.com/itzebe/mandate" target="_blank" rel="noreferrer">GitHub</a>
         </nav>
       </header>
 
@@ -194,6 +251,10 @@ export default function Page() {
             owner&rsquo;s onchain mandate — allowlist, per-trade cap, rolling daily cap, portfolio ceiling,
             per-stock weight cap, expiry, revoke. Everything else reverts.
           </p>
+          <div className="hero-cta">
+            <a className="btn primary" href="#mandate">Build a mandate</a>
+            <a className="btn" href="#faq">Read the FAQ</a>
+          </div>
         </div>
         <div className="seal" aria-label="Enforced onchain, 38 tests, 0 failures">
           <span>ENFORCED</span>
@@ -211,7 +272,34 @@ export default function Page() {
         <div><span>Expiry</span><strong>{m.expiryDays === 0 ? "none" : `${m.expiryDays}d`}</strong></div>
       </section>
 
-      <div className="desk">
+      <section className="how" id="how" aria-labelledby="how-title">
+        <div className="how-head">
+          <div>
+            <p className="eyebrow">00 / How it works</p>
+            <h3 id="how-title" className="panel-title">Three moves. One hard boundary.</h3>
+          </div>
+          <p className="how-note">The agent gets a job, not a blank check.</p>
+        </div>
+        <ol className="how-grid">
+          <li>
+            <span className="how-num">01</span>
+            <h4>The owner sets the mandate</h4>
+            <p>Pick the stocks, per-trade and daily caps, portfolio ceiling, per-stock weight, and expiry. The policy is written onchain.</p>
+          </li>
+          <li>
+            <span className="how-num">02</span>
+            <h4>The agent proposes</h4>
+            <p>It researches, cites sources, and refuses anything outside the mandate. It cannot add a ticker to its own allowlist.</p>
+          </li>
+          <li>
+            <span className="how-num">03</span>
+            <h4>The contract enforces</h4>
+            <p>Every buy is checked before it moves. Over a cap, outside the list, expired, or revoked — the transaction reverts.</p>
+          </li>
+        </ol>
+      </section>
+
+      <div className="desk" id="mandate">
         <section className="ledger" aria-labelledby="mandate-title">
           <p className="eyebrow">01 / The mandate</p>
           <h3 id="mandate-title" className="panel-title">The permission</h3>
@@ -444,11 +532,70 @@ export default function Page() {
         </div>
       </section>
 
-      <footer className="foot">
-        <span>Token list: <code>{tokenSource || "coinbase-api"}</code> (Coinbase read-only).</span>
-        <span>Local simulation runs the compiled <code>MandateAccount</code> bytecode; nothing is broadcast.</span>
-        <span>Sepolia execution uses a testnet AMM seeded at the live mainnet reference mid.</span>
-        <span>Weight is measured against the declared portfolio cap, not a live NAV oracle. Not investment advice. 18+, outside the US.</span>
+      <section className="faq" id="faq" aria-labelledby="faq-title">
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd) }} />
+        <div className="faq-head">
+          <p className="eyebrow">04 / FAQ</p>
+          <h3 id="faq-title" className="panel-title">Questions, answered.</h3>
+          <p className="sub">The short version: the agent can research and propose, but the contract decides what it can execute.</p>
+        </div>
+        <div className="faq-list">
+          {FAQ.map((item) => (
+            <details className="faq-item" key={item.q}>
+              <summary>{item.q}</summary>
+              <p>{item.a}</p>
+            </details>
+          ))}
+        </div>
+      </section>
+
+      <section className="cta" aria-labelledby="cta-title">
+        <div>
+          <p className="eyebrow">The ask</p>
+          <h3 id="cta-title" className="cta-title">Give the agent a mandate, not a wallet.</h3>
+        </div>
+        <div className="cta-actions">
+          <a className="btn primary" href="#mandate">Build a mandate</a>
+          <a className="btn" href="https://github.com/itzebe/mandate" target="_blank" rel="noreferrer">View the code</a>
+        </div>
+      </section>
+
+      <footer className="foot" aria-label="Footer">
+        <div className="foot-brand">
+          <span className="mark" aria-hidden="true">M</span>
+          <div>
+            <strong>Mandate</strong>
+            <p>Onchain guardrails for agents that trade tokenized stocks on Base.</p>
+          </div>
+        </div>
+        <nav className="foot-col" aria-label="Product">
+          <h4>Product</h4>
+          <a href="#how">How it works</a>
+          <a href="#mandate">Build a mandate</a>
+          <a href="#faq">FAQ</a>
+          <a href="#onchain-title">Live deployment</a>
+        </nav>
+        <nav className="foot-col" aria-label="Developers">
+          <h4>Developers</h4>
+          <a href="https://github.com/itzebe/mandate" target="_blank" rel="noreferrer">GitHub</a>
+          <a href="https://github.com/itzebe/mandate/blob/main/AGENTS.md" target="_blank" rel="noreferrer">AGENTS.md</a>
+          <a href="/llms.txt">llms.txt</a>
+          <a href="https://github.com/itzebe/mandate/blob/main/SECURITY.md" target="_blank" rel="noreferrer">Security</a>
+        </nav>
+        <div className="foot-col">
+          <h4>Status</h4>
+          <span>Testnet only · Base Sepolia</span>
+          <span>No real funds</span>
+          <span>MIT licensed</span>
+          <span>Not investment advice · 18+, outside the US</span>
+        </div>
+        <div className="foot-bottom">
+          <span>Token list: <code>{tokenSource || "coinbase-api"}</code> (Coinbase read-only).</span>
+          <span>Local simulation runs the compiled <code>MandateAccount</code> bytecode; nothing is broadcast.</span>
+          <span>Sepolia execution uses a testnet AMM seeded at the live mainnet reference mid.</span>
+          <span>Weight is measured against the declared portfolio cap, not a live NAV oracle.</span>
+          <a href="#top">Back to top ↑</a>
+        </div>
       </footer>
     </main>
   );

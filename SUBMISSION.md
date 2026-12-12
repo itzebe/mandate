@@ -70,7 +70,8 @@ were fixed. Live: https://mandate-smoky.vercel.app
 
 Recording notes: 1280×720, browser zoom 100%, no personal data on screen. This build is
 testnet-only; the deploy panel uses Base Sepolia. Show the live operator card and its Basescan
-transactions as the onchain proof.
+transactions as the onchain proof. The header now has How it works, Build a mandate, FAQ, and
+GitHub; if time allows, open `#faq` and show the mainnet/testnet and refusal answers.
 
 ---
 

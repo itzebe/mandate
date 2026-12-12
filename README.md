@@ -14,7 +14,7 @@ Track: Base "Stocks Maxxing Season" — **Agentic Stock Finance** ($20–21K).
 ## For AI agents
 
 - [`llms.txt`](llms.txt) — concise project map for LLM crawlers.
-- [`llms-full.txt`](https://mandate-smoky.vercel.app/llms-full.txt) — README, AGENTS, BLUEPRINT, and SUBMISSION in one file.
+- [`llms-full.txt`](https://mandate-smoky.vercel.app/llms-full.txt) — README, AGENTS, and SUBMISSION in one file.
 - [`AGENTS.md`](AGENTS.md) — build/test/deploy commands, architecture, and invariants.
 
 ## The problem
@@ -129,7 +129,7 @@ AGENTS.md                        instructions for AI coding agents
 llms.txt                         LLM crawler map (site copy in public/llms.txt)
 public/robots.txt                AI crawler allowances + sitemap
 public/sitemap.xml               sitemap
-public/llms-full.txt             generated full docs (README + AGENTS + BLUEPRINT + SUBMISSION)
+public/llms-full.txt             generated full docs (README + AGENTS + SUBMISSION)
 contracts/MandateAccount.sol     policy-enforcing account
 contracts/mocks/Mocks.sol        USDC/stock tokens + Slipstream-style router (local EVM only)
 scripts/compile.mjs              solc -> lib/generated/artifacts.json
