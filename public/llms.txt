@@ -8,6 +8,7 @@ Mandate is a Next.js app plus Solidity contracts. It runs a local EVM simulation
 
 - [Live app](https://mandate-smoky.vercel.app): the builder, sourced proposal, enforced run, and onchain panel.
 - [Demo video](https://mandate-smoky.vercel.app/demo.mp4): 1:43 walkthrough with voiceover and captions.
+- No API keys required: the demo, live check, wallet path, and video run keyless; the proposal summary is deterministic by default.
 - [Test it](https://github.com/itzebe/mandate/blob/main/TESTING.md): live demo, wallet/burner path, one-command demo, 38 tests, and the live onchain check.
 - [Test with a wallet](https://mandate-smoky.vercel.app/#onchain-title): connect or create a burner, get Base Sepolia ETH, deploy, fund, and buy.
 - [GitHub repository](https://github.com/itzebe/mandate): source, contracts, tests, and deployment scripts.

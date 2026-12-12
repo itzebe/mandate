@@ -104,8 +104,9 @@ the hero's **Run the 60-second demo** runs the whole flow without a wallet.
 - **Original work:** yes, written during the quest period. Open-source libraries: Next.js, React,
   viem, ethers, @ethereumjs/vm, solc.
 - **AI disclosure:** built with an AI agent (OpenHands); multi-model review with Groq and Gemini.
-- **Multi-model in product:** proposal summary chain Groq `qwen3.8-27b` → Gemini 3.5/3.1 Flash Lite
-  → deterministic; the UI labels the model. Allocation and refusals are deterministic.
+- **Multi-model in product (optional):** the proposal-summary chain Groq `qwen3.8-27b` → Gemini
+  3.5/3.1 Flash Lite → deterministic. Production currently runs the deterministic path unless keys
+  are configured; allocation and refusals are always deterministic. The UI labels the model.
 
 ---
 

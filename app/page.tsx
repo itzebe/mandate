@@ -503,7 +503,7 @@ export default function Page() {
               <div className="proposal">
                 <div className="block-head">
                   <h4>Proposal · {proposal.model}</h4>
-                  <span className="src">deterministic allocation · model summary</span>
+                  <span className="src">deterministic allocation · {proposal.model === "deterministic" ? "deterministic summary" : "model summary"}</span>
                 </div>
                 <p className="summary">{proposal.summary}</p>
                 <table>

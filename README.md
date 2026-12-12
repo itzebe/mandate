@@ -26,6 +26,7 @@ Track: Base "Stocks Maxxing Season" — **Agentic Stock Finance** ($20–21K).
 - **With a wallet:** scroll to **03 / Test it with a wallet**. Connect MetaMask, Coinbase Wallet, Rabby, or any injected wallet, or create an in-browser burner; get Base Sepolia ETH; deploy the stack, fund the account, and buy. Real testnet transactions.
 - **Live onchain check:** [mandate-smoky.vercel.app/#live](https://mandate-smoky.vercel.app/#live) reads the Base Sepolia mandate from the chain — owner, caps, daily spend, balances, and the 4-token allowlist. No wallet.
 - **One command:** `npm install && npm run demo` prints the same end-to-end flow.
+- **No API keys required:** the demo, live check, wallet path, and video run keyless. The proposal summary is deterministic unless optional Groq/Gemini keys are configured.
 - **Tests:** `npm test` — 38 assertions. CI runs typecheck, production audit, tests, demo, and build.
 - **Codespace:** [open in GitHub Codespaces](https://codespaces.new/itzebe/mandate) and run `npm run demo`.
 
@@ -159,9 +160,11 @@ public/sitemap.xml               sitemap
 public/llms-full.txt             generated full docs (README + AGENTS + TESTING + SUBMISSION)
 public/demo.mp4                  1:43 demo video (voiceover + captions)
 public/demo-poster.jpg           video poster
+public/og.png                    1200x630 social preview card
 docs/screenshot-*.png            hero, enforced run, live proof, wallet path
 scripts/record-demo.mjs          Playwright demo video recorder
 scripts/shots.mjs                clean repo screenshot capture
+scripts/og.mjs                   render the social preview card
 contracts/MandateAccount.sol     policy-enforcing account
 contracts/mocks/Mocks.sol        USDC/stock tokens + Slipstream-style router (local EVM only)
 scripts/compile.mjs              solc -> lib/generated/artifacts.json

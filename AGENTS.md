@@ -25,6 +25,11 @@ npm run llms         # regenerate public/llms-full.txt
 node scripts/deploy-testnet.mjs   # Base Sepolia; needs TESTNET_DEPLOYER_PK in .env.local
 ```
 
+Optional runtime env: `GROQ_API_KEY` and `GEMINI_API_KEY_A/B` enable the model-written proposal
+summary; without them the summary is deterministic. `BASE_RPC_URL` selects a private Base RPC.
+`TESTNET_DEPLOYER_PK` is only for `scripts/deploy-testnet.mjs`. None are required for the demo,
+live check, wallet path, or video.
+
 ## Architecture
 
 - `contracts/MandateAccount.sol` — the authority. The owner sets the mandate; the agent executes.

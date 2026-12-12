@@ -30,12 +30,14 @@ export const metadata: Metadata = {
     title: "Mandate — guardrails for agents that trade tokenized stocks",
     description:
       "Give an AI agent a bounded, revocable, onchain permission to trade tokenized US stocks on Base. Violations revert.",
+    images: [{ url: "/og.png", width: 1200, height: 630, alt: "Mandate — onchain guardrails for agents that trade tokenized stocks" }],
   },
   twitter: {
-    card: "summary",
+    card: "summary_large_image",
     title: "Mandate — guardrails for agents that trade tokenized stocks",
     description:
       "Give an AI agent a bounded, revocable, onchain permission to trade tokenized US stocks on Base. Violations revert.",
+    images: ["/og.png"],
   },
   robots: { index: true, follow: true },
 };

@@ -8,6 +8,7 @@
     "predemo": "node scripts/compile.mjs",
     "demo": "tsx scripts/demo.ts",
     "demo:video": "node scripts/record-demo.mjs",
+    "og": "node scripts/og.mjs",
     "llms": "node scripts/llms.mjs",
     "prebuild": "node scripts/compile.mjs && node scripts/llms.mjs",
     "dev": "next dev",

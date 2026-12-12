@@ -2,6 +2,9 @@
 
 Mandate is testnet-only. Nothing here moves real funds.
 
+No API keys are required for any judge path. The proposal summary is deterministic unless optional
+Groq/Gemini keys are configured; the demo, live check, wallet path, and video are keyless.
+
 ## In production, no wallet
 
 1. Open https://mandate-smoky.vercel.app.
