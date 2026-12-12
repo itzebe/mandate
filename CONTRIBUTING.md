@@ -12,7 +12,7 @@ mandate that bounds what an AI agent can do with tokenized stocks on Base.
 
 ## Setup
 
-Requirements: Node 20+ and npm.
+Requirements: Node 22+ and npm.
 
 ```bash
 npm install
